@@ -93,7 +93,7 @@
       "image": "https://synergybrandarchitect.com/images/logo.png",
       "@id": "https://synergybrandarchitect.com/#organization",
       "url": "https://synergybrandarchitect.com",
-      "telephone": "+91 9525230232",
+      "telephone": "+91 7808060888",
       "address": {
         "@type": "PostalAddress",
         "streetAddress": "Fraser Road",

@@ -1004,7 +1004,7 @@
           const dots = showTypingIndicator();
           setTimeout(() => {
             dots.remove();
-            appendBubble(`Arey **${tempLeadData.name}**, lagta hai ye number galat hai. Please ek valid **10-digit mobile number** (e.g., 9525230232) enter karein taaki hum aapse coordinate kar sakein! 📱`, "system");
+            appendBubble(`Arey **${tempLeadData.name}**, lagta hai ye number galat hai. Please ek valid **10-digit mobile number** (e.g., 7808060888) enter karein taaki hum aapse coordinate kar sakein! 📱`, "system");
           }, 800);
           return;
         }
