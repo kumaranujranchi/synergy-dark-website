@@ -12,6 +12,7 @@ import type * as auth from "../auth.js";
 import type * as caseStudies from "../caseStudies.js";
 import type * as chat from "../chat.js";
 import type * as comments from "../comments.js";
+import type * as consentLogs from "../consentLogs.js";
 import type * as content from "../content.js";
 import type * as crons from "../crons.js";
 import type * as jobs from "../jobs.js";
@@ -36,6 +37,7 @@ declare const fullApi: ApiFromModules<{
   caseStudies: typeof caseStudies;
   chat: typeof chat;
   comments: typeof comments;
+  consentLogs: typeof consentLogs;
   content: typeof content;
   crons: typeof crons;
   jobs: typeof jobs;

@@ -22,6 +22,10 @@ export default function PrivacyRequestsPage() {
     api.privacyRequests.listRequests,
     token ? { token } : "skip"
   );
+  const consentLogs = useQuery(
+    api.consentLogs.listConsentLogs,
+    token ? { token } : "skip"
+  );
   const updateRequest = useMutation(api.privacyRequests.updateRequest);
   const deleteRequest = useMutation(api.privacyRequests.deleteRequest);
   const [notesDraft, setNotesDraft] = useState<Record<string, string>>({});
@@ -175,6 +179,72 @@ export default function PrivacyRequestsPage() {
           ))}
         </div>
       )}
+
+      {/* Anonymous Banner Consent Audit Log */}
+      <div className="pt-6 border-t border-slate-200 space-y-4">
+        <div className="flex justify-between items-center">
+          <div>
+            <h2 className="text-xl font-bold text-slate-900 font-heading">
+              Banner Consent Audit Log (Anonymous)
+            </h2>
+            <p className="text-xs text-slate-500">
+              Latest 200 banner actions recorded server-side (no personal data stored).
+            </p>
+          </div>
+          <Badge variant="outline" className="bg-white text-slate-600">
+            Shown: {consentLogs?.length ?? 0}
+          </Badge>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider">
+              <tr>
+                <th className="px-4 py-3">Time</th>
+                <th className="px-4 py-3">Consent ID</th>
+                <th className="px-4 py-3">Action</th>
+                <th className="px-4 py-3">Lang</th>
+                <th className="px-4 py-3">Prefs (Chat / Analytics / Mktg)</th>
+                <th className="px-4 py-3">Version</th>
+                <th className="px-4 py-3">Page</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-slate-700">
+              {(consentLogs || []).map((log) => (
+                <tr key={log._id}>
+                  <td className="px-4 py-2.5 whitespace-nowrap">
+                    {new Date(log.createdAt).toLocaleString()}
+                  </td>
+                  <td className="px-4 py-2.5 font-mono text-slate-600">
+                    {log.consentId}
+                  </td>
+                  <td className="px-4 py-2.5 font-semibold">{log.action}</td>
+                  <td className="px-4 py-2.5 uppercase">{log.language}</td>
+                  <td className="px-4 py-2.5">
+                    {log.assistantPrefs ? "✓" : "✗"} /{" "}
+                    {log.analytics ? "✓" : "✗"} /{" "}
+                    {log.marketing ? "✓" : "✗"}
+                  </td>
+                  <td className="px-4 py-2.5 font-mono">{log.noticeVersion}</td>
+                  <td className="px-4 py-2.5 text-slate-500 truncate max-w-[160px]">
+                    {log.pagePath || "/"}
+                  </td>
+                </tr>
+              ))}
+              {(!consentLogs || consentLogs.length === 0) && (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="px-4 py-8 text-center text-slate-400 italic"
+                  >
+                    No banner consent logs recorded yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }

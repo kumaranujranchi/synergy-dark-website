@@ -938,7 +938,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!document.getElementById('synergy-dpdp-script')) {
         const dpdpScript = document.createElement('script');
         dpdpScript.id = 'synergy-dpdp-script';
-        dpdpScript.src = '/js/dpdp-consent.js?v=2';
+        dpdpScript.src = '/js/dpdp-consent.js?v=3';
         document.body.appendChild(dpdpScript);
     }
 });

@@ -69,8 +69,47 @@
     }
   }
 
-  function saveConsent(prefs) {
+  function generateConsentId() {
+    try {
+      var bytes = new Uint8Array(8);
+      crypto.getRandomValues(bytes);
+      return "cns-" + Array.from(bytes, function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+    } catch (e) {
+      return "cns-" + Date.now().toString(16);
+    }
+  }
+
+  function logConsentToServer(record, action, lang) {
+    var endpoint =
+      (typeof CONVEX_URL !== "undefined" ? CONVEX_URL : "https://qualified-duck-586.convex.cloud") +
+      "/api/run/consentLogs/recordConsent";
+    try {
+      fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          args: {
+            consentId: record.consentId,
+            action: action,
+            language: lang || "en",
+            assistantPrefs: Boolean(record.assistantPrefs),
+            analytics: Boolean(record.analytics),
+            marketing: Boolean(record.marketing),
+            pagePath: String(window.location.pathname || "/").slice(0, 200),
+          },
+          format: "json",
+        }),
+      }).catch(function () {});
+    } catch (e) {
+      // ignore network failure
+    }
+  }
+
+  function saveConsent(prefs, action, lang) {
+    var prev = getSavedConsent();
+    var consentId = prev && prev.consentId ? prev.consentId : generateConsentId();
     var record = {
+      consentId: consentId,
       version: NOTICE_VERSION,
       timestamp: Date.now(),
       essential: true,
@@ -84,6 +123,7 @@
     } catch (e) {
       // ignore storage errors
     }
+    logConsentToServer(record, action || "save_preferences", lang || "en");
     window.dispatchEvent(new CustomEvent("synergy:consentUpdated", { detail: record }));
     return record;
   }
@@ -216,7 +256,7 @@
     });
 
     document.getElementById("sba-dpdp-reject").addEventListener("click", function () {
-      saveConsent({ assistantPrefs: false, analytics: false, marketing: false });
+      saveConsent({ assistantPrefs: false, analytics: false, marketing: false }, "reject_all", lang);
       removeBanner();
       ensureReopenButton();
     });
@@ -226,13 +266,13 @@
         assistantPrefs: document.getElementById("sba-pref-chat").checked,
         analytics: document.getElementById("sba-pref-analytics").checked,
         marketing: document.getElementById("sba-pref-marketing").checked,
-      });
+      }, "save_preferences", lang);
       removeBanner();
       ensureReopenButton();
     });
 
     document.getElementById("sba-dpdp-accept").addEventListener("click", function () {
-      saveConsent({ assistantPrefs: true, analytics: true, marketing: true });
+      saveConsent({ assistantPrefs: true, analytics: true, marketing: true }, "accept_all", lang);
       removeBanner();
       ensureReopenButton();
     });

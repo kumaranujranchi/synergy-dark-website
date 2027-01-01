@@ -117,6 +117,20 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_ref", ["requestRef"]),
 
+  // Anonymous DPDP banner consent audit trail (no PII stored)
+  consentLogs: defineTable({
+    consentId: v.string(),
+    action: v.string(), // "accept_all" | "reject_all" | "save_preferences"
+    language: v.string(), // "en" | "hi"
+    noticeVersion: v.string(),
+    essential: v.boolean(),
+    assistantPrefs: v.boolean(),
+    analytics: v.boolean(),
+    marketing: v.boolean(),
+    pagePath: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index("by_consent_id", ["consentId"]),
+
   // Job Applications
   jobApplications: defineTable({
     jobId: v.id("jobs"),
