@@ -14,9 +14,13 @@ export const addComment = mutation({
     name: v.string(),
     email: v.string(),
     comment: v.string(),
+    consentGiven: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     await enforceRateLimit(ctx, "comments_submit", 20, 60 * 60 * 1000);
+    if (args.consentGiven !== true) {
+      throw new Error("Consent is required to post a comment.");
+    }
     assertMaxLength(args.name, 100, "Name");
     assertValidEmail(args.email);
     assertMaxLength(args.comment, 2000, "Comment");
@@ -33,6 +37,8 @@ export const addComment = mutation({
       comment: args.comment.trim(),
       isApproved: false,
       createdAt: Date.now(),
+      consentGiven: true,
+      consentAt: Date.now(),
     });
   },
 });
@@ -73,5 +79,17 @@ export const setCommentApproval = mutation({
   handler: async (ctx, args) => {
     await requireAdmin(ctx, args.token);
     await ctx.db.patch(args.id, { isApproved: args.isApproved });
+  },
+});
+
+// Delete / erase a comment (Admin only - DPDP erasure support)
+export const deleteComment = mutation({
+  args: {
+    token: v.string(),
+    id: v.id("comments"),
+  },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx, args.token);
+    await ctx.db.delete(args.id);
   },
 });

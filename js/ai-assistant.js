@@ -1079,7 +1079,7 @@
           // 2. Format complete conversation transcript
           const transcriptVal = chatHistory.map(msg => `${msg.role === "user" ? "Client" : "Synergy AI"}: ${msg.content}`).join("\n\n");
 
-          // 3. Push complete lead details with summary and transcript to Convex database
+          // 3. Push complete lead details with explicit DPDP consent flag to Convex database
           await mutationToConvex("leads/addLead", {
             name: tempLeadData.name,
             email: tempLeadData.email,
@@ -1088,6 +1088,7 @@
             message: `Lead collected via 100% conversational AI chat flow. City: ${tempLeadData.city}.`,
             chatSummary: summaryVal,
             chatTranscript: transcriptVal,
+            consentGiven: true,
           });
 
           // Commit registration state
@@ -1195,7 +1196,7 @@
             const dots = showTypingIndicator();
             setTimeout(() => {
               dots.remove();
-              appendBubble("Aapke requirement ko aur behtar samajhne ke liye, kya main aapka shubh naam (**Name**) jaan sakta hoon? 😊", "system");
+              appendBubble("Aapke requirement ko aur behtar samajhne ke liye, kya main aapka shubh naam (**Name**) jaan sakta hoon? 😊\n\n*Apni details share karke aap hamare [Privacy Notice](/privacy-policy) ke tahat enquiry follow-up ke liye consent dete hain.*", "system");
               leadCaptureState = "ASKING_NAME";
             }, 1000);
           }, 2000);

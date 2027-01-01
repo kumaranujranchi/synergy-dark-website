@@ -12,11 +12,15 @@ export default defineSchema({
     status: v.string(), // "new", "contacted", "qualified", "closed"
     chatSummary: v.optional(v.string()),
     chatTranscript: v.optional(v.string()),
+    consentGiven: v.optional(v.boolean()),
+    consentAt: v.optional(v.number()),
   }).index("by_status", ["status"]),
 
   // Email Subscribers
   subscribers: defineTable({
     email: v.string(),
+    consentGiven: v.optional(v.boolean()),
+    consentAt: v.optional(v.number()),
   }).index("by_email", ["email"]),
 
   // Blog and News Management
@@ -104,6 +108,8 @@ export default defineSchema({
     status: v.string(), // "pending", "reviewed", "interviewing", "hired", "rejected"
     notes: v.optional(v.string()),
     appliedAt: v.number(),
+    consentGiven: v.optional(v.boolean()),
+    consentAt: v.optional(v.number()),
     answers: v.optional(
       v.array(
         v.object({
@@ -130,6 +136,8 @@ export default defineSchema({
     comment: v.string(),
     isApproved: v.boolean(),
     createdAt: v.number(),
+    consentGiven: v.optional(v.boolean()),
+    consentAt: v.optional(v.number()),
   })
     .index("by_content", ["contentId", "isApproved"])
     .index("by_approved", ["isApproved", "createdAt"]),

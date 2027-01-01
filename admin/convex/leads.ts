@@ -17,9 +17,13 @@ export const addLead = mutation({
     message: v.string(),
     chatSummary: v.optional(v.string()),
     chatTranscript: v.optional(v.string()),
+    consentGiven: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     await enforceRateLimit(ctx, "leads_submit", 30, 60 * 60 * 1000);
+    if (args.consentGiven !== true) {
+      throw new Error("Consent is required to submit your enquiry.");
+    }
     assertMaxLength(args.name, 120, "Name");
     assertValidEmail(args.email);
     assertMaxLength(args.phone, 30, "Phone");
@@ -37,6 +41,8 @@ export const addLead = mutation({
       chatSummary: args.chatSummary,
       chatTranscript: args.chatTranscript,
       status: "new",
+      consentGiven: true,
+      consentAt: Date.now(),
     });
     return leadId;
   },
@@ -65,5 +71,17 @@ export const updateLeadStatus = mutation({
       throw new Error("Invalid lead status.");
     }
     await ctx.db.patch(args.id, { status: args.status });
+  },
+});
+
+// Delete / erase a lead (Admin only - DPDP erasure support)
+export const deleteLead = mutation({
+  args: {
+    token: v.string(),
+    id: v.id("leads"),
+  },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx, args.token);
+    await ctx.db.delete(args.id);
   },
 });

@@ -9,11 +9,12 @@ async function submitLead(formData) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
             args: {
-                name: formData.get("full_name") || "",
+                name: formData.get("form_name") || formData.get("full_name") || "",
                 email: formData.get("form_email") || "",
-                phone: formData.get("phone") || "",
-                subject: formData.get("subject") || "",
-                message: formData.get("message") || "",
+                phone: formData.get("form_phone") || formData.get("phone") || "",
+                subject: formData.get("form_subject") || formData.get("subject") || "",
+                message: formData.get("form_message") || formData.get("message") || "",
+                consentGiven: true,
             },
             format: "json"
         }),
@@ -27,7 +28,7 @@ async function subscribeNewsletter(email) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-            args: { email },
+            args: { email, consentGiven: true },
             format: "json"
         }),
     });
@@ -45,10 +46,15 @@ $(document).ready(function() {
         const $btnTitle = $btn.find(".btn-title");
         const originalText = $btnTitle.text();
         
-        // Basic validation
+        // Basic validation + DPDP consent check
         const email = $form.find("input[name='form_email']").val();
+        const consent = $form.find("input[name='dpdp_consent']").is(":checked");
         if (!email) {
             alert("Please enter your email.");
+            return;
+        }
+        if ($form.find("input[name='dpdp_consent']").length && !consent) {
+            alert("Please accept the Privacy Notice consent checkbox before submitting.");
             return;
         }
 

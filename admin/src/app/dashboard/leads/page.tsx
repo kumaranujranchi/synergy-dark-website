@@ -12,14 +12,22 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Trash2 } from "lucide-react";
 export default function LeadsPage() {
   const { token } = useAuth();
   const leads = useQuery(api.leads.listLeads, token ? { token } : "skip");
   const updateStatus = useMutation(api.leads.updateLeadStatus);
+  const deleteLead = useMutation(api.leads.deleteLead);
 
   const handleStatusChange = async (id: any, status: string) => {
     if (!token) return;
     await updateStatus({ token, id, status });
+  };
+
+  const handleDelete = async (id: any, name: string) => {
+    if (!token) return;
+    if (!window.confirm(`Permanently erase lead data for ${name}? (DPDP erasure)`)) return;
+    await deleteLead({ token, id });
   };
 
   if (leads === undefined) {
@@ -72,16 +80,25 @@ export default function LeadsPage() {
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  <select 
-                    className="block w-full px-2 py-1 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-orange-500 bg-white text-slate-700"
-                    defaultValue={lead.status} 
-                    onChange={(e) => handleStatusChange(lead._id, e.target.value)}
-                  >
-                    <option value="new">New</option>
-                    <option value="contacted">Contacted</option>
-                    <option value="qualified">Qualified</option>
-                    <option value="closed">Closed</option>
-                  </select>
+                  <div className="flex items-center gap-2">
+                    <select 
+                      className="block w-full px-2 py-1 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-orange-500 bg-white text-slate-700"
+                      defaultValue={lead.status} 
+                      onChange={(e) => handleStatusChange(lead._id, e.target.value)}
+                    >
+                      <option value="new">New</option>
+                      <option value="contacted">Contacted</option>
+                      <option value="qualified">Qualified</option>
+                      <option value="closed">Closed</option>
+                    </select>
+                    <button
+                      onClick={() => handleDelete(lead._id, lead.name)}
+                      className="p-1.5 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 border border-slate-200 transition-colors"
+                      title="Erase Lead (DPDP)"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </TableCell>
               </TableRow>
             ))}

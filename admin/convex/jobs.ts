@@ -97,9 +97,13 @@ export const submitApplication = mutation({
         })
       )
     ),
+    consentGiven: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     await enforceRateLimit(ctx, "applications_submit", 20, 60 * 60 * 1000);
+    if (args.consentGiven !== true) {
+      throw new Error("Consent is required to submit your application.");
+    }
     assertMaxLength(args.name, 120, "Name");
     assertValidEmail(args.email);
     assertMaxLength(args.phone, 30, "Phone");
@@ -151,6 +155,8 @@ export const submitApplication = mutation({
       resumeUrl: resolvedResumeUrl,
       status: "pending",
       appliedAt: Date.now(),
+      consentGiven: true,
+      consentAt: Date.now(),
     });
   },
 });

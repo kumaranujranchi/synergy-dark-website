@@ -368,6 +368,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
                 });
 
+                const consentEl = document.getElementById('app-dpdp-consent');
+                if (consentEl && !consentEl.checked) {
+                    alert("Please accept the Privacy Notice consent checkbox before submitting.");
+                    submitBtn.innerText = 'Submit Application';
+                    submitBtn.disabled = false;
+                    return;
+                }
+
                 const applicationData = {
                     jobId: document.getElementById('job-id-input').value,
                     name: document.getElementById('app-name').value,
@@ -376,7 +384,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     resumeStorageId: resumeStorageId,
                     portfolioUrl: document.getElementById('app-portfolio').value || undefined,
                     message: document.getElementById('app-message').value,
-                    answers: customAnswers
+                    answers: customAnswers,
+                    consentGiven: true
                 };
 
                 const result = await mutationToConvex('jobs/submitApplication', applicationData);
@@ -680,11 +689,17 @@ function setupCommentForm(contentId) {
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const formData = new FormData(form);
+        const consentEl = form.querySelector('input[name="dpdp_consent"]');
+        if (consentEl && !consentEl.checked) {
+            alert("Please accept the Privacy Notice consent checkbox before posting your comment.");
+            return;
+        }
         const data = {
             contentId,
             name: formData.get('form_name'),
             email: formData.get('form_email'),
             comment: formData.get('form_message'),
+            consentGiven: true,
         };
 
         if (!data.name || !data.email || !data.comment) {

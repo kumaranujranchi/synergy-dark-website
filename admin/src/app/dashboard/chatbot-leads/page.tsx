@@ -18,13 +18,15 @@ import {
   UserCheck,
   CheckCircle,
   HelpCircle,
-  Clock
+  Clock,
+  Trash2
 } from "lucide-react";
 
 export default function ChatbotLeadsPage() {
   const { token } = useAuth();
   const leads = useQuery(api.leads.listLeads, token ? { token } : "skip");
   const updateStatus = useMutation(api.leads.updateLeadStatus);
+  const deleteLead = useMutation(api.leads.deleteLead);
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
 
   if (leads === undefined) {
@@ -43,6 +45,13 @@ export default function ChatbotLeadsPage() {
   const handleStatusChange = async (id: any, status: string) => {
     if (!token) return;
     await updateStatus({ token, id, status });
+  };
+
+  const handleDelete = async (id: any, name: string) => {
+    if (!token) return;
+    if (!window.confirm(`Permanently erase chatbot lead and transcript for ${name}? (DPDP erasure)`)) return;
+    await deleteLead({ token, id });
+    if (selectedLeadId === id) setSelectedLeadId(null);
   };
 
   // Timeline transcript string parser
@@ -221,6 +230,14 @@ export default function ChatbotLeadsPage() {
                       <option value="qualified">Qualified Partner</option>
                       <option value="closed">Closed / Archive</option>
                     </select>
+                    <button
+                      onClick={() => handleDelete(activeLead._id, activeLead.name)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors"
+                      title="Erase Lead & Transcript (DPDP)"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Erase Data
+                    </button>
                   </div>
                 </div>
 

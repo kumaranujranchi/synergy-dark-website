@@ -10,9 +10,13 @@ import {
 export const addSubscriber = mutation({
   args: {
     email: v.string(),
+    consentGiven: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     await enforceRateLimit(ctx, "subscribers_submit", 30, 60 * 60 * 1000);
+    if (args.consentGiven !== true) {
+      throw new Error("Consent is required to subscribe.");
+    }
     assertValidEmail(args.email);
     const email = args.email.trim().toLowerCase();
 
@@ -23,7 +27,11 @@ export const addSubscriber = mutation({
 
     if (existing) return existing._id;
 
-    return await ctx.db.insert("subscribers", { email });
+    return await ctx.db.insert("subscribers", {
+      email,
+      consentGiven: true,
+      consentAt: Date.now(),
+    });
   },
 });
 
@@ -33,5 +41,14 @@ export const listSubscribers = query({
   handler: async (ctx, args) => {
     await requireAdmin(ctx, args.token);
     return await ctx.db.query("subscribers").order("desc").collect();
+  },
+});
+
+// Delete / erase a subscriber (Admin only - DPDP erasure / withdrawal support)
+export const deleteSubscriber = mutation({
+  args: { token: v.string(), id: v.id("subscribers") },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx, args.token);
+    await ctx.db.delete(args.id);
   },
 });
