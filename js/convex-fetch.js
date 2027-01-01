@@ -933,12 +933,4 @@ document.addEventListener('DOMContentLoaded', () => {
         script.src = '/js/ai-assistant.js?v=3';
         document.body.appendChild(script);
     }
-
-    // Auto-inject DPDP Privacy & Consent Banner globally across all pages
-    if (!document.getElementById('synergy-dpdp-script')) {
-        const dpdpScript = document.createElement('script');
-        dpdpScript.id = 'synergy-dpdp-script';
-        dpdpScript.src = '/js/dpdp-consent.js?v=1';
-        document.body.appendChild(dpdpScript);
-    }
 });

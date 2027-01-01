@@ -18,6 +18,7 @@ import type * as jobs from "../jobs.js";
 import type * as leads from "../leads.js";
 import type * as lib_security from "../lib/security.js";
 import type * as maintenance from "../maintenance.js";
+import type * as privacyRequests from "../privacyRequests.js";
 import type * as projects from "../projects.js";
 import type * as seed from "../seed.js";
 import type * as seo from "../seo.js";
@@ -41,6 +42,7 @@ declare const fullApi: ApiFromModules<{
   leads: typeof leads;
   "lib/security": typeof lib_security;
   maintenance: typeof maintenance;
+  privacyRequests: typeof privacyRequests;
   projects: typeof projects;
   seed: typeof seed;
   seo: typeof seo;

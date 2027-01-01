@@ -14,7 +14,8 @@ import {
   LogOut,
   BookOpen,
   Bot,
-  LineChart
+  LineChart,
+  ShieldCheck
 } from "lucide-react";
 
 const navigation = [
@@ -28,6 +29,7 @@ const navigation = [
   { name: "Careers", href: "/dashboard/jobs", icon: Briefcase },
   { name: "Applications", href: "/dashboard/applications", icon: FileText },
   { name: "Case Studies", href: "/dashboard/case-studies", icon: BookOpen },
+  { name: "DPDP Requests", href: "/dashboard/privacy-requests", icon: ShieldCheck },
   { name: "Settings", href: "/dashboard/settings", icon: Settings },
 ];
 

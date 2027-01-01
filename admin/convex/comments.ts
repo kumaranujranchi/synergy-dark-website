@@ -1,6 +1,7 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import {
+  CONSENT_NOTICE_VERSION,
   assertMaxLength,
   assertValidEmail,
   enforceRateLimit,
@@ -39,6 +40,8 @@ export const addComment = mutation({
       createdAt: Date.now(),
       consentGiven: true,
       consentAt: Date.now(),
+      consentNoticeVersion: CONSENT_NOTICE_VERSION,
+      consentPurpose: "moderated_public_comment",
     });
   },
 });

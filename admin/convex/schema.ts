@@ -14,6 +14,8 @@ export default defineSchema({
     chatTranscript: v.optional(v.string()),
     consentGiven: v.optional(v.boolean()),
     consentAt: v.optional(v.number()),
+    consentNoticeVersion: v.optional(v.string()),
+    consentPurpose: v.optional(v.string()),
   }).index("by_status", ["status"]),
 
   // Email Subscribers
@@ -21,6 +23,8 @@ export default defineSchema({
     email: v.string(),
     consentGiven: v.optional(v.boolean()),
     consentAt: v.optional(v.number()),
+    consentNoticeVersion: v.optional(v.string()),
+    consentPurpose: v.optional(v.string()),
   }).index("by_email", ["email"]),
 
   // Blog and News Management
@@ -96,6 +100,23 @@ export default defineSchema({
     resetAt: v.number(),
   }).index("by_key", ["key"]),
 
+  // DPDP Act 2023 Data Principal Requests & Grievances (Sec 11-14)
+  privacyRequests: defineTable({
+    requestRef: v.string(),
+    requestType: v.string(), // "access" | "correction" | "erasure" | "withdraw_consent" | "grievance" | "nomination"
+    name: v.string(),
+    email: v.string(),
+    phone: v.optional(v.string()),
+    details: v.string(),
+    status: v.string(), // "received" | "in_progress" | "resolved" | "rejected"
+    resolutionNotes: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    resolvedAt: v.optional(v.number()),
+  })
+    .index("by_status", ["status"])
+    .index("by_ref", ["requestRef"]),
+
   // Job Applications
   jobApplications: defineTable({
     jobId: v.id("jobs"),
@@ -111,6 +132,8 @@ export default defineSchema({
     appliedAt: v.number(),
     consentGiven: v.optional(v.boolean()),
     consentAt: v.optional(v.number()),
+    consentNoticeVersion: v.optional(v.string()),
+    consentPurpose: v.optional(v.string()),
     answers: v.optional(
       v.array(
         v.object({
@@ -139,6 +162,8 @@ export default defineSchema({
     createdAt: v.number(),
     consentGiven: v.optional(v.boolean()),
     consentAt: v.optional(v.number()),
+    consentNoticeVersion: v.optional(v.string()),
+    consentPurpose: v.optional(v.string()),
   })
     .index("by_content", ["contentId", "isApproved"])
     .index("by_approved", ["isApproved", "createdAt"]),

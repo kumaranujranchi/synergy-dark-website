@@ -1,6 +1,7 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import {
+  CONSENT_NOTICE_VERSION,
   assertMaxLength,
   assertValidEmail,
   enforceRateLimit,
@@ -43,6 +44,10 @@ export const addLead = mutation({
       status: "new",
       consentGiven: true,
       consentAt: Date.now(),
+      consentNoticeVersion: CONSENT_NOTICE_VERSION,
+      consentPurpose: args.chatTranscript
+        ? "ai_chat_enquiry_followup"
+        : "contact_enquiry_followup",
     });
     return leadId;
   },

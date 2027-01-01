@@ -1,8 +1,15 @@
 import { internalMutation } from "./_generated/server";
-import { SESSION_TTL_MS } from "./lib/security";
+import {
+  APPLICATION_RETENTION_MS,
+  LEAD_RETENTION_MS,
+  SESSION_TTL_MS,
+} from "./lib/security";
 
 /**
- * Daily data-minimization cleanup: removes expired admin sessions and stale rate-limit records.
+ * Daily DPDP Sec 8(7) storage-limitation & data-minimization cleanup:
+ * - Removes expired admin sessions (24h TTL) and stale rate-limit windows
+ * - Removes job applications & stored resume files older than 12 months
+ * - Removes contact/chatbot leads older than 24 months
  */
 export const cleanupExpiredOperationalData = internalMutation({
   args: {},
@@ -28,6 +35,27 @@ export const cleanupExpiredOperationalData = internalMutation({
       }
     }
 
-    return { deletedSessions, deletedLimits };
+    const apps = await ctx.db.query("jobApplications").collect();
+    let deletedApps = 0;
+    for (const app of apps) {
+      if (now - app.appliedAt > APPLICATION_RETENTION_MS) {
+        if (app.resumeStorageId) {
+          await ctx.storage.delete(app.resumeStorageId);
+        }
+        await ctx.db.delete(app._id);
+        deletedApps++;
+      }
+    }
+
+    const leads = await ctx.db.query("leads").collect();
+    let deletedLeads = 0;
+    for (const lead of leads) {
+      if (now - lead._creationTime > LEAD_RETENTION_MS) {
+        await ctx.db.delete(lead._id);
+        deletedLeads++;
+      }
+    }
+
+    return { deletedSessions, deletedLimits, deletedApps, deletedLeads };
   },
 });

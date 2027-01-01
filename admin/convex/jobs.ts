@@ -2,6 +2,7 @@ import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import {
   ALLOWED_RESUME_MIME_TYPES,
+  CONSENT_NOTICE_VERSION,
   MAX_RESUME_SIZE_BYTES,
   assertMaxLength,
   assertSafeUrl,
@@ -155,6 +156,8 @@ export const submitApplication = mutation({
       appliedAt: Date.now(),
       consentGiven: true,
       consentAt: Date.now(),
+      consentNoticeVersion: CONSENT_NOTICE_VERSION,
+      consentPurpose: "recruitment_evaluation",
     });
   },
 });

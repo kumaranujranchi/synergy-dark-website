@@ -2,6 +2,9 @@ import { internal } from "../_generated/api";
 import type { ActionCtx, MutationCtx, QueryCtx } from "../_generated/server";
 
 export const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+export const CONSENT_NOTICE_VERSION = "2027-01-v1";
+export const LEAD_RETENTION_MS = 730 * 24 * 60 * 60 * 1000; // 24 months
+export const APPLICATION_RETENTION_MS = 365 * 24 * 60 * 60 * 1000; // 12 months
 
 export const ALLOWED_RESUME_MIME_TYPES = new Set([
   "application/pdf",

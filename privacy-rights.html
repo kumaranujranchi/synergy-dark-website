@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Your Data Rights (DPDP Act, 2023) | Synergy Brand Architect</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Exercise your rights under India's Digital Personal Data Protection Act, 2023: access, correction, erasure, consent withdrawal, nomination, or grievance redressal.">
+  <link rel="shortcut icon" href="/images/favicon.webp" type="image/x-icon">
+  <link href="/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+  <style>
+    body { background: #0a0a0a; color: #e2e8f0; }
+    .dpdp-wrap { max-width: 780px; margin: 60px auto; padding: 0 20px; }
+    .dpdp-card { background: #141414; border: 1px solid #262626; border-radius: 20px; padding: 32px; }
+    .dpdp-label { color: #cbd5e1; font-size: 13px; font-weight: 600; margin-bottom: 6px; display: block; }
+    .dpdp-input { background: #0b0b0b; border: 1px solid #333; color: #fff; border-radius: 12px; padding: 12px 14px; width: 100%; }
+    .dpdp-input:focus { border-color: #ff5e14; outline: none; }
+    .dpdp-btn { background: #ff5e14; color: #fff; border: none; border-radius: 12px; padding: 13px 24px; font-weight: 700; width: 100%; cursor: pointer; }
+    .dpdp-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .dpdp-note { background: rgba(255,94,20,0.08); border: 1px solid rgba(255,94,20,0.3); border-radius: 12px; padding: 14px 16px; font-size: 13px; color: #cbd5e1; }
+    .dpdp-ref { font-family: monospace; font-size: 20px; color: #ff5e14; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="dpdp-wrap">
+    <div class="mb-4 d-flex justify-content-between align-items-center">
+      <a href="/" style="color:#ff5e14;text-decoration:none;font-weight:600;"><i class="fa-solid fa-arrow-left me-2"></i>Back to Home</a>
+      <a href="/privacy-policy" style="color:#94a3b8;text-decoration:none;font-size:13px;">Read Privacy Notice</a>
+    </div>
+
+    <div class="dpdp-card">
+      <h1 class="text-white mb-2" style="font-size:28px;font-weight:800;">Data Principal Rights &amp; Grievance Portal</h1>
+      <p style="color:#94a3b8;font-size:14px;margin-bottom:24px;">
+        Submit a verifiable request under Sections 11–14 of India's <strong>Digital Personal Data Protection Act, 2023</strong>. You will receive a reference ID immediately after submission.
+      </p>
+
+      <div id="dpdp-success" class="d-none text-center py-4">
+        <i class="fa-solid fa-circle-check" style="font-size:42px;color:#22c55e;"></i>
+        <h3 class="text-white mt-3">Request Received</h3>
+        <p style="color:#cbd5e1;font-size:14px;">Save your reference ID for tracking:</p>
+        <div id="dpdp-ref-id" class="dpdp-ref my-2"></div>
+        <p style="color:#94a3b8;font-size:13px;">Our Grievance Desk will respond to your registered email address.</p>
+        <a href="/" class="dpdp-btn d-inline-block mt-3" style="width:auto;text-decoration:none;">Return to Home</a>
+      </div>
+
+      <form id="dpdp-request-form" class="row g-3">
+        <div class="col-12">
+          <label class="dpdp-label" for="req-type">Request Type *</label>
+          <select id="req-type" class="dpdp-input" required>
+            <option value="">Select a right or request...</option>
+            <option value="access">Right to Access — Summary of my personal data (Sec 11)</option>
+            <option value="correction">Right to Correction &amp; Updating (Sec 12)</option>
+            <option value="erasure">Right to Erasure / Delete my data (Sec 12)</option>
+            <option value="withdraw_consent">Withdraw Consent / Unsubscribe (Sec 6(4))</option>
+            <option value="grievance">Privacy Grievance Redressal (Sec 13)</option>
+            <option value="nomination">Right to Nominate (Sec 14)</option>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="dpdp-label" for="req-name">Full Name *</label>
+          <input type="text" id="req-name" class="dpdp-input" maxlength="120" required placeholder="Your name">
+        </div>
+        <div class="col-md-6">
+          <label class="dpdp-label" for="req-email">Registered Email Address *</label>
+          <input type="email" id="req-email" class="dpdp-input" maxlength="254" required placeholder="you@example.com">
+        </div>
+        <div class="col-12">
+          <label class="dpdp-label" for="req-phone">Phone Number (Optional — helps locate enquiries)</label>
+          <input type="tel" id="req-phone" class="dpdp-input" maxlength="30" placeholder="+91...">
+        </div>
+        <div class="col-12">
+          <label class="dpdp-label" for="req-details">Request Details *</label>
+          <textarea id="req-details" class="dpdp-input" rows="4" maxlength="3000" required placeholder="Describe which data, enquiry, job application, or consent this request applies to..."></textarea>
+        </div>
+        <div class="col-12">
+          <div id="dpdp-turnstile-container" style="display:flex;justify-content:center;"></div>
+        </div>
+        <div class="col-12">
+          <div class="dpdp-note">
+            Your details submitted here are used strictly to verify your identity, process this DPDP request, and maintain a legal compliance audit record. If your grievance is not resolved to your satisfaction, you may approach the <strong>Data Protection Board of India</strong>.
+          </div>
+        </div>
+        <div class="col-12 mt-3">
+          <button type="submit" id="dpdp-submit-btn" class="dpdp-btn">Submit DPDP Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/convex-config.js"></script>
+  <script>
+    (function () {
+      var tsToken = "";
+      var tsWidgetId = null;
+
+      function renderTurnstile() {
+        if (typeof turnstile === "undefined" || tsWidgetId !== null) return;
+        tsWidgetId = turnstile.render("#dpdp-turnstile-container", {
+          sitekey: "0x4AAAAAADLkBcPiHfMzH6xM",
+          callback: function (t) { tsToken = t; },
+          "expired-callback": function () { tsToken = ""; },
+          "error-callback": function () { tsToken = ""; }
+        });
+      }
+
+      var poll = setInterval(function () {
+        if (typeof turnstile !== "undefined") {
+          renderTurnstile();
+          clearInterval(poll);
+        }
+      }, 200);
+
+      var form = document.getElementById("dpdp-request-form");
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        if (!tsToken) {
+          alert("Please complete the security verification check first.");
+          return;
+        }
+        var btn = document.getElementById("dpdp-submit-btn");
+        btn.disabled = true;
+        btn.textContent = "Submitting...";
+        try {
+          var res = await fetch(CONVEX_URL + "/api/run/privacyRequests/submitRequest", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              args: {
+                requestType: document.getElementById("req-type").value,
+                name: document.getElementById("req-name").value,
+                email: document.getElementById("req-email").value,
+                phone: document.getElementById("req-phone").value || undefined,
+                details: document.getElementById("req-details").value,
+                turnstileToken: tsToken
+              },
+              format: "json"
+            })
+          });
+          var data = await res.json();
+          if (!res.ok || !data.value || !data.value.requestRef) {
+            throw new Error(data.errorMessage || "Could not submit request.");
+          }
+          document.getElementById("dpdp-ref-id").textContent = data.value.requestRef;
+          form.classList.add("d-none");
+          document.getElementById("dpdp-success").classList.remove("d-none");
+        } catch (err) {
+          alert("Failed to submit request. Please try again or email hello@synergybrandarchitect.in.");
+          btn.disabled = false;
+          btn.textContent = "Submit DPDP Request";
+          if (tsWidgetId !== null && typeof turnstile !== "undefined") {
+            tsToken = "";
+            turnstile.reset(tsWidgetId);
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

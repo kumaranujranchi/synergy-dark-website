@@ -1,6 +1,7 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import {
+  CONSENT_NOTICE_VERSION,
   assertValidEmail,
   enforceRateLimit,
   requireAdmin,
@@ -31,6 +32,8 @@ export const addSubscriber = mutation({
       email,
       consentGiven: true,
       consentAt: Date.now(),
+      consentNoticeVersion: CONSENT_NOTICE_VERSION,
+      consentPurpose: "newsletter_updates",
     });
   },
 });
