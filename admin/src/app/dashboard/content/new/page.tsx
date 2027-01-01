@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "../../../../../convex/_generated/api";
+import { useAuth } from "@/components/AuthProvider";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Save, Image as ImageIcon, UploadCloud, Globe } from "lucide-react";
 import Link from "next/link";
@@ -28,6 +29,7 @@ const ReactQuill = dynamic(
 
 export default function NewContentPage() {
   const router = useRouter();
+  const { token } = useAuth();
   const addContent = useMutation(api.content.addContent);
   const generateUploadUrl = useMutation(api.upload.generateUploadUrl);
   const generateFileUrl = useMutation(api.upload.generateFileUrl);
@@ -60,6 +62,7 @@ export default function NewContentPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!token) return;
     setIsSubmitting(true);
     setUploadStatus("Saving...");
 
@@ -69,7 +72,7 @@ export default function NewContentPage() {
       // Handle file upload if a file was selected
       if (selectedFile) {
         setUploadStatus("Uploading image...");
-        const postUrl = await generateUploadUrl();
+        const postUrl = await generateUploadUrl({ token });
         
         const result = await fetch(postUrl, {
           method: "POST",
@@ -78,12 +81,13 @@ export default function NewContentPage() {
         });
         
         const { storageId } = await result.json();
-        const generatedUrl = await generateFileUrl({ storageId });
+        const generatedUrl = await generateFileUrl({ token, storageId });
         finalImageUrl = generatedUrl || "";
       }
 
       setUploadStatus("Publishing content...");
       await addContent({
+        token,
         ...formData,
         imageUrl: finalImageUrl,
       });

@@ -1,6 +1,36 @@
 // Convex Fetch and Render Logic
 let activeJobsList = [];
 
+// Escape untrusted text before inserting into HTML templates
+function escapeHtml(value) {
+    if (value === null || value === undefined) return '';
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+// Allow only http(s) URLs or root-relative paths (blocks javascript:, data:, etc.)
+function safeUrl(url, fallback = '#') {
+    if (!url || typeof url !== 'string') return fallback;
+    const trimmed = url.trim();
+    if (!trimmed) return fallback;
+    if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+        return escapeHtml(trimmed);
+    }
+    try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+            return escapeHtml(parsed.href);
+        }
+    } catch {
+        // invalid URL
+    }
+    return fallback;
+}
+
 // Helper function to fetch data from Convex using the HTTP API
 async function fetchFromConvex(funcName, args = {}) {
     // Replace colon with slash and use /api/run/ for the newer Convex HTTP API
@@ -79,16 +109,16 @@ async function renderDynamicBlogs() {
                 <div class="blog-single-box">
                     <div class="image-box">
                         <figure class="image">
-                            <a href="/blog/${blog.slug}"><img src="${blog.imageUrl || '/images/pages/news/blog-fallback.webp'}" alt="${blog.imageAltText || blog.title}"></a>
+                            <a href="/blog/${encodeURIComponent(blog.slug)}"><img src="${safeUrl(blog.imageUrl, '/images/pages/news/blog-fallback.webp')}" alt="${escapeHtml(blog.imageAltText || blog.title)}"></a>
                         </figure>
                     </div>
                     <div class="content-box">
                         <span class="date">${new Date(blog.publishedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
                         <h4 class="title">
-                            <a href="/blog/${blog.slug}">${blog.title}</a>
+                            <a href="/blog/${encodeURIComponent(blog.slug)}">${escapeHtml(blog.title)}</a>
                         </h4>
                         <div class="blog-author">
-                            <span>By - <a href="#" class="read-more">${blog.author}</a></span>
+                            <span>By - <a href="#" class="read-more">${escapeHtml(blog.author)}</a></span>
                         </div>
                     </div>
                 </div>
@@ -113,18 +143,18 @@ async function renderDynamicProjects() {
             <div class="col-xl-4 col-lg-4 col-md-6 col-sm-12 wow fadeInUp">
                 <div class="premium-project-card">
                     <div class="image-wrapper">
-                        <span class="category-badge">${proj.category}</span>
-                        <img src="${proj.imageUrl}" alt="${proj.title}">
+                        <span class="category-badge">${escapeHtml(proj.category)}</span>
+                        <img src="${safeUrl(proj.imageUrl, '')}" alt="${escapeHtml(proj.title)}">
                     </div>
                     <div class="content">
-                        <h3 class="title">${proj.title}</h3>
-                        <p class="description">${proj.description}</p>
+                        <h3 class="title">${escapeHtml(proj.title)}</h3>
+                        <p class="description">${escapeHtml(proj.description)}</p>
                         <ul class="features-list">
                             ${(proj.features && proj.features.length > 0 ? proj.features : ['Modern UI/UX Design', 'Full-stack Development', 'Performance Optimized']).map(f => `
-                                <li><i class="fas fa-check-circle"></i> ${f}</li>
+                                <li><i class="fas fa-check-circle"></i> ${escapeHtml(f)}</li>
                             `).join('')}
                         </ul>
-                        <a href="${proj.projectUrl || '#'}" target="_blank" class="visit-btn">
+                        <a href="${safeUrl(proj.projectUrl, '#')}" target="_blank" rel="noopener noreferrer" class="visit-btn">
                             Visit Website <i class="fas fa-external-link-alt"></i>
                         </a>
                     </div>
@@ -150,18 +180,18 @@ async function renderShopifyProjects() {
             <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 wow fadeInUp">
                 <div class="premium-project-card">
                     <div class="image-wrapper">
-                        <span class="category-badge">${proj.category}</span>
-                        <img src="${proj.imageUrl}" alt="${proj.title}">
+                        <span class="category-badge">${escapeHtml(proj.category)}</span>
+                        <img src="${safeUrl(proj.imageUrl, '')}" alt="${escapeHtml(proj.title)}">
                     </div>
                     <div class="content">
-                        <h3 class="title">${proj.title}</h3>
-                        <p class="description">${proj.description}</p>
+                        <h3 class="title">${escapeHtml(proj.title)}</h3>
+                        <p class="description">${escapeHtml(proj.description)}</p>
                         <ul class="features-list">
                             ${(proj.features && proj.features.length > 0 ? proj.features : ['Modern UI/UX Design', 'Full-stack Development', 'Performance Optimized']).map(f => `
-                                <li><i class="fas fa-check-circle"></i> ${f}</li>
+                                <li><i class="fas fa-check-circle"></i> ${escapeHtml(f)}</li>
                             `).join('')}
                         </ul>
-                        <a href="${proj.projectUrl || '#'}" target="_blank" class="visit-btn">
+                        <a href="${safeUrl(proj.projectUrl, '#')}" target="_blank" rel="noopener noreferrer" class="visit-btn">
                             Visit Website <i class="fas fa-external-link-alt"></i>
                         </a>
                     </div>
@@ -210,18 +240,18 @@ async function renderDynamicJobs() {
                 return;
             }
             container.innerHTML = filtered.map(job => `
-                <div class="col-lg-4 col-md-6 wow fadeInUp" onclick="window.location.href = '${getJobDetailsUrl(job)}'" style="cursor: pointer;">
+                <div class="col-lg-4 col-md-6 wow fadeInUp" onclick="window.location.href = '${escapeHtml(getJobDetailsUrl(job))}'" style="cursor: pointer;">
                     <div class="glowing-job-card-wrapper" style="height: 100%;">
                         <div class="job-card p-4 p-md-5" style="background: #1a1a1a; border-radius: 31px; transition: 0.3s; height: 100%; display: flex; flex-direction: column;">
                             <div class="d-flex justify-content-between align-items-start mb-4">
-                                <div class="badge px-3 py-2" style="background: rgba(255, 94, 20, 0.1); color: #ff5e14; border-radius: 10px; font-weight: 600; font-size: 13px;">${job.department}</div>
-                                <div class="text-white-50 small"><i class="fa-solid fa-location-dot me-1"></i> ${job.location}</div>
+                                <div class="badge px-3 py-2" style="background: rgba(255, 94, 20, 0.1); color: #ff5e14; border-radius: 10px; font-weight: 600; font-size: 13px;">${escapeHtml(job.department)}</div>
+                                <div class="text-white-50 small"><i class="fa-solid fa-location-dot me-1"></i> ${escapeHtml(job.location)}</div>
                             </div>
-                            <h4 class="text-white mb-3" style="font-weight: 800; font-size: 24px; line-height: 1.2;">${job.title}</h4>
-                            <p class="text-white-50 mb-5" style="font-size: 15px; line-height: 1.6; flex-grow: 1;">${job.description.substring(0, 120)}...</p>
+                            <h4 class="text-white mb-3" style="font-weight: 800; font-size: 24px; line-height: 1.2;">${escapeHtml(job.title)}</h4>
+                            <p class="text-white-50 mb-5" style="font-size: 15px; line-height: 1.6; flex-grow: 1;">${escapeHtml(job.description.substring(0, 120))}...</p>
                             <div class="d-flex justify-content-between align-items-center mt-auto">
-                                <div class="text-white fw-bold">${job.type}</div>
-                                <button onclick="event.stopPropagation(); openApplyModal('${job._id}')" class="btn p-0" style="color: #ff5e14; font-weight: 800; text-transform: uppercase; font-size: 14px; letter-spacing: 1px;">Apply Now <i class="fa-solid fa-arrow-right ms-2"></i></button>
+                                <div class="text-white fw-bold">${escapeHtml(job.type)}</div>
+                                <button onclick="event.stopPropagation(); openApplyModal('${escapeHtml(job._id)}')" class="btn p-0" style="color: #ff5e14; font-weight: 800; text-transform: uppercase; font-size: 14px; letter-spacing: 1px;">Apply Now <i class="fa-solid fa-arrow-right ms-2"></i></button>
                             </div>
                         </div>
                     </div>
@@ -276,13 +306,13 @@ window.openApplyModal = (jobId) => {
     // Handle custom questions
     const questionsContainer = document.getElementById('custom-questions-container');
     if (questionsContainer && job.customQuestions) {
-        questionsContainer.innerHTML = job.customQuestions.map((q, idx) => `
+        questionsContainer.innerHTML = job.customQuestions.map((q) => `
             <div class="col-12 mt-3">
-                <label class="form-label small text-white-50">${q.question}${q.required ? '*' : ''}</label>
-                <input type="text" class="form-control custom-q" data-question="${q.question}" ${q.required ? 'required' : ''} style="background: #0f0f0f; border: 1px solid #333; color: #fff; border-radius: 12px;">
+                <label class="form-label small text-white-50">${escapeHtml(q.question)}${q.required ? '*' : ''}</label>
+                <input type="text" class="form-control custom-q" data-question="${escapeHtml(q.question)}" ${q.required ? 'required' : ''} style="background: #0f0f0f; border: 1px solid #333; color: #fff; border-radius: 12px;">
             </div>
         `).join('');
-    } else {
+    } else if (questionsContainer) {
         questionsContainer.innerHTML = '';
     }
 
@@ -301,35 +331,31 @@ document.addEventListener('DOMContentLoaded', () => {
             submitBtn.disabled = true;
 
             try {
-                // 1. Handle Resume Upload
-                let resumeUrl = "";
+                // 1. Handle Resume Upload (server verifies MIME type and size <= 5 MB)
+                let resumeStorageId = undefined;
                 const resumeFile = document.getElementById('app-resume').files[0];
                 if (resumeFile) {
-                    // Get upload URL
-                    const uploadUrlResponse = await fetch(`${CONVEX_URL}/api/run/upload/generateUploadUrl`, {
+                    if (resumeFile.size > 5 * 1024 * 1024) {
+                        throw new Error("Resume file must be 5 MB or smaller.");
+                    }
+                    const uploadUrlResponse = await fetch(`${CONVEX_URL}/api/run/upload/generateResumeUploadUrl`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ args: {}, format: "json" })
                     });
                     const uploadUrlResult = await uploadUrlResponse.json();
                     const uploadUrl = uploadUrlResult.value;
+                    if (!uploadUrl) {
+                        throw new Error("Could not get upload URL.");
+                    }
 
-                    // Upload file
                     const uploadResponse = await fetch(uploadUrl, {
                         method: "POST",
                         headers: { "Content-Type": resumeFile.type },
                         body: resumeFile,
                     });
-                    const { storageId } = await uploadResponse.json();
-
-                    // Get public URL
-                    const fileUrlResponse = await fetch(`${CONVEX_URL}/api/run/upload/generateFileUrl`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ args: { storageId }, format: "json" })
-                    });
-                    const fileUrlResult = await fileUrlResponse.json();
-                    resumeUrl = fileUrlResult.value;
+                    const uploadData = await uploadResponse.json();
+                    resumeStorageId = uploadData.storageId;
                 }
 
                 submitBtn.innerText = 'Submitting...';
@@ -347,8 +373,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     name: document.getElementById('app-name').value,
                     email: document.getElementById('app-email').value,
                     phone: document.getElementById('app-phone').value,
-                    resumeUrl: resumeUrl,
-                    portfolioUrl: document.getElementById('app-portfolio').value,
+                    resumeStorageId: resumeStorageId,
+                    portfolioUrl: document.getElementById('app-portfolio').value || undefined,
                     message: document.getElementById('app-message').value,
                     answers: customAnswers
                 };
@@ -383,12 +409,12 @@ async function renderDynamicCaseStudies() {
         const dynamicHtml = caseStudies.map(cs => `
             <div class="col-lg-4 col-md-6 wow fadeInUp">
                 <div class="case-study-card p-4 h-100" style="background: #1a1a1a; border-radius: 24px; border: 1px solid #333; display: flex; flex-direction: column; transition: transform 0.3s ease, border-color 0.3s ease;">
-                    <img src="${cs.imageUrl}" alt="${cs.title}" style="width: 100%; height: 220px; object-fit: cover; border-radius: 16px; margin-bottom: 20px;">
-                    <div class="badge mb-2 align-self-start" style="background: rgba(255, 94, 20, 0.1); color: #ff5e14; padding: 6px 12px; border-radius: 8px; font-weight: 600; font-size: 13px;">${cs.category}</div>
-                    <h4 class="text-white mb-3" style="font-weight: 700; font-size: 22px;">${cs.title}</h4>
-                    <p class="text-white-50 small mb-4" style="line-height: 1.6; flex-grow: 1;">${cs.description}</p>
+                    <img src="${safeUrl(cs.imageUrl, '')}" alt="${escapeHtml(cs.title)}" style="width: 100%; height: 220px; object-fit: cover; border-radius: 16px; margin-bottom: 20px;">
+                    <div class="badge mb-2 align-self-start" style="background: rgba(255, 94, 20, 0.1); color: #ff5e14; padding: 6px 12px; border-radius: 8px; font-weight: 600; font-size: 13px;">${escapeHtml(cs.category)}</div>
+                    <h4 class="text-white mb-3" style="font-weight: 700; font-size: 22px;">${escapeHtml(cs.title)}</h4>
+                    <p class="text-white-50 small mb-4" style="line-height: 1.6; flex-grow: 1;">${escapeHtml(cs.description)}</p>
                     ${cs.projectUrl ? `
-                        <a href="${cs.projectUrl}" target="_blank" class="theme-btn btn-style-one w-100 text-center mt-auto" style="padding: 10px 20px; font-size: 14px; border-radius: 12px;"><span class="btn-title">Visit Website <i class="fa-solid fa-external-link ms-2"></i></span></a>
+                        <a href="${safeUrl(cs.projectUrl, '#')}" target="_blank" rel="noopener noreferrer" class="theme-btn btn-style-one w-100 text-center mt-auto" style="padding: 10px 20px; font-size: 14px; border-radius: 12px;"><span class="btn-title">Visit Website <i class="fas fa-external-link ms-2"></i></span></a>
                     ` : ''}
                 </div>
             </div>
@@ -418,16 +444,16 @@ async function renderBlogsGrid() {
                 <div class="blog-single-box">
                     <div class="image-box">
                         <figure class="image">
-                            <a href="/blog/${blog.slug}"><img src="${blog.imageUrl || '/images/pages/news/blog-fallback.webp'}" alt="${blog.imageAltText || blog.title}"></a>
+                            <a href="/blog/${encodeURIComponent(blog.slug)}"><img src="${safeUrl(blog.imageUrl, '/images/pages/news/blog-fallback.webp')}" alt="${escapeHtml(blog.imageAltText || blog.title)}"></a>
                         </figure>
                     </div>
                     <div class="content-box">
                         <span class="date">${new Date(blog.publishedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
                         <h4 class="title">
-                            <a href="/blog/${blog.slug}">${blog.title}</a>
+                            <a href="/blog/${encodeURIComponent(blog.slug)}">${escapeHtml(blog.title)}</a>
                         </h4>
                         <div class="blog-author">
-                            <span>By - <a href="#" class="read-more">${blog.author}</a></span>
+                            <span>By - <a href="#" class="read-more">${escapeHtml(blog.author)}</a></span>
                         </div>
                     </div>
                 </div>
@@ -455,16 +481,16 @@ async function renderNewsGrid() {
                 <div class="blog-single-box">
                     <div class="image-box">
                         <figure class="image">
-                            <a href="/news/${news.slug}"><img src="${news.imageUrl || '/images/pages/news/blog-fallback.webp'}" alt="${news.imageAltText || news.title}"></a>
+                            <a href="/news/${encodeURIComponent(news.slug)}"><img src="${safeUrl(news.imageUrl, '/images/pages/news/blog-fallback.webp')}" alt="${escapeHtml(news.imageAltText || news.title)}"></a>
                         </figure>
                     </div>
                     <div class="content-box">
                         <span class="date">${new Date(news.publishedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
                         <h4 class="title">
-                            <a href="/news/${news.slug}">${news.title}</a>
+                            <a href="/news/${encodeURIComponent(news.slug)}">${escapeHtml(news.title)}</a>
                         </h4>
                         <div class="blog-author">
-                            <span>By - <a href="#" class="read-more">${news.author}</a></span>
+                            <span>By - <a href="#" class="read-more">${escapeHtml(news.author)}</a></span>
                         </div>
                     </div>
                 </div>
@@ -520,16 +546,25 @@ async function renderContentDetails() {
         }
 
         const authorEl = document.getElementById('details-author');
-        if (authorEl) authorEl.innerHTML = `<i class="fas fa-user-circle"></i> ${content.author}`;
+        if (authorEl) authorEl.innerHTML = `<i class="fas fa-user-circle"></i> ${escapeHtml(content.author)}`;
 
         const bodyEl = document.getElementById('details-body');
-        if (bodyEl) bodyEl.innerHTML = content.body;
+        if (bodyEl) {
+            const cleanBody = String(content.body || '')
+                .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+                .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, '')
+                .replace(/<object[\s\S]*?>[\s\S]*?<\/object>/gi, '')
+                .replace(/<embed[^>]*>/gi, '')
+                .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+                .replace(/(href|src)\s*=\s*(?:"\s*javascript:[^"]*"|'\s*javascript:[^']*'|javascript:[^\s>]+)/gi, '$1="#"');
+            bodyEl.innerHTML = cleanBody;
+        }
 
         // Render tags
         const tagsEl = document.getElementById('details-tags');
         if (tagsEl) {
             if (content.tags && content.tags.length > 0) {
-                tagsEl.innerHTML = `<span>Tags</span> ` + content.tags.map(t => `<a href="#">${t}</a>`).join(' ');
+                tagsEl.innerHTML = `<span>Tags</span> ` + content.tags.map(t => `<a href="#">${escapeHtml(t)}</a>`).join(' ');
                 tagsEl.style.display = 'block';
             } else {
                 tagsEl.style.display = 'none';
@@ -565,9 +600,9 @@ async function renderSidebarLatestPosts(type) {
 
         container.innerHTML = published.slice(0, 3).map(item => `
             <li>
-                <div class="sidebar__post-image"> <img src="${item.imageUrl || '/images/inner/news-23.jpg'}" alt="${item.title}"> </div>
+                <div class="sidebar__post-image"> <img src="${safeUrl(item.imageUrl, '/images/inner/news-23.jpg')}" alt="${escapeHtml(item.title)}"> </div>
                 <div class="sidebar__post-content">
-                    <h3> <span class="sidebar__post-content-meta"><i class="fas fa-user-circle"></i>${item.author}</span> <a href="${type === 'blog' ? '/blog/' : '/news/'}${item.slug}">${item.title}</a>
+                    <h3> <span class="sidebar__post-content-meta"><i class="fas fa-user-circle"></i>${escapeHtml(item.author)}</span> <a href="${type === 'blog' ? '/blog/' : '/news/'}${encodeURIComponent(item.slug)}">${escapeHtml(item.title)}</a>
                     </h3>
                 </div>
             </li>
@@ -590,14 +625,14 @@ async function renderAdjacentPosts(currentId, type) {
         if (adjacent.prev) {
             html += `
                 <div class="prev">
-                    <a href="${type === 'blog' ? '/blog/' : '/news/'}${adjacent.prev.slug}" rel="prev">${adjacent.prev.title}</a>
+                    <a href="${type === 'blog' ? '/blog/' : '/news/'}${encodeURIComponent(adjacent.prev.slug)}" rel="prev">${escapeHtml(adjacent.prev.title)}</a>
                 </div>
             `;
         }
         if (adjacent.next) {
             html += `
                 <div class="next">
-                    <a href="${type === 'blog' ? '/blog/' : '/news/'}${adjacent.next.slug}" rel="next">${adjacent.next.title}</a>
+                    <a href="${type === 'blog' ? '/blog/' : '/news/'}${encodeURIComponent(adjacent.next.slug)}" rel="next">${escapeHtml(adjacent.next.title)}</a>
                 </div>
             `;
         }
@@ -626,8 +661,8 @@ async function renderComments(contentId) {
             <div class="comment-one__single">
                 <div class="comment-one__image"> <img src="/images/inner/author-2.jpg" alt=""> </div>
                 <div class="comment-one__content">
-                    <h3>${c.name}</h3>
-                    <p>${c.comment}</p>
+                    <h3>${escapeHtml(c.name)}</h3>
+                    <p>${escapeHtml(c.comment)}</p>
                     <a href="#" class="theme-btn btn-style-one comment-one__btn"><span class="btn-title">Reply</span></a>
                 </div>
             </div>
@@ -665,7 +700,7 @@ function setupCommentForm(contentId) {
 
             await fetchFromConvex('comments/addComment', data);
             
-            alert("Comment posted successfully!");
+            alert("Thank you! Your comment has been submitted for moderation.");
             form.reset();
             renderComments(contentId);
             
@@ -694,8 +729,8 @@ async function renderSidebarRecentComments() {
             <li>
                 <div class="sidebar__comments-icon"> <i class="fas fa-comments"></i> </div>
                 <div class="sidebar__comments-text-box">
-                    <p><span>${c.name}</span> on post:</p>
-                    <h5>${c.comment.substring(0, 40)}${c.comment.length > 40 ? '...' : ''}</h5>
+                    <p><span>${escapeHtml(c.name)}</span> on post:</p>
+                    <h5>${escapeHtml(c.comment.substring(0, 40))}${c.comment.length > 40 ? '...' : ''}</h5>
                 </div>
             </li>
         `).join('');
@@ -783,21 +818,21 @@ async function renderSingleJobDetails() {
 
         const descEl = document.getElementById('job-detail-desc');
         if (descEl) {
-            // Replace newlines with <br> or paragraphs to maintain formatting
-            descEl.innerHTML = job.description.replace(/\n/g, '<br>');
+            // Escape HTML first, then convert newlines to <br>
+            descEl.innerHTML = escapeHtml(job.description).replace(/\n/g, '<br>');
         }
 
         // Set job ID in form
         const idInput = document.getElementById('job-id-input');
-        if (idInput) idInput.value = jobId;
+        if (idInput) idInput.value = job._id;
 
         // Custom application questions
         const questionsContainer = document.getElementById('custom-questions-container');
         if (questionsContainer && job.customQuestions) {
-            questionsContainer.innerHTML = job.customQuestions.map((q, idx) => `
+            questionsContainer.innerHTML = job.customQuestions.map((q) => `
                 <div class="col-12 mt-3">
-                    <label class="form-label small text-white-50">${q.question}${q.required ? '*' : ''}</label>
-                    <input type="text" class="form-control custom-q" data-question="${q.question}" ${q.required ? 'required' : ''} style="background: #0f0f0f; border: 1px solid #333; color: #fff; border-radius: 12px;">
+                    <label class="form-label small text-white-50">${escapeHtml(q.question)}${q.required ? '*' : ''}</label>
+                    <input type="text" class="form-control custom-q" data-question="${escapeHtml(q.question)}" ${q.required ? 'required' : ''} style="background: #0f0f0f; border: 1px solid #333; color: #fff; border-radius: 12px;">
                 </div>
             `).join('');
         }

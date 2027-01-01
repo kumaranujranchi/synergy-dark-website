@@ -3,12 +3,15 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
+import { useAuth } from "@/components/AuthProvider";
+import { safeUrl } from "@/lib/utils";
 import { format } from "date-fns";
 import { Mail, Phone, ExternalLink, User, Calendar, Briefcase, FileText, Check, Trash2 } from "lucide-react";
 
 export default function ApplicationsPage() {
-  const applications = useQuery(api.jobs.listApplications, {});
-  const jobs = useQuery(api.jobs.listJobs);
+  const { token } = useAuth();
+  const applications = useQuery(api.jobs.listApplications, token ? { token } : "skip");
+  const jobs = useQuery(api.jobs.listJobs, token ? { token } : "skip");
 
   const updateStatus = useMutation(api.jobs.updateApplicationStatus);
   const updateNotes = useMutation(api.jobs.updateApplicationNotes);
@@ -29,8 +32,9 @@ export default function ApplicationsPage() {
   };
 
   const handleStatusChange = async (appId: any, newStatus: string) => {
+    if (!token) return;
     try {
-      await updateStatus({ id: appId, status: newStatus });
+      await updateStatus({ token, id: appId, status: newStatus });
     } catch (err) {
       console.error("Error updating status:", err);
       alert("Failed to update status. Please try again.");
@@ -38,11 +42,12 @@ export default function ApplicationsPage() {
   };
 
   const handleDelete = async (appId: any, name: string) => {
+    if (!token) return;
     if (!window.confirm(`Are you sure you want to delete ${name}'s application?`)) {
       return;
     }
     try {
-      await deleteApp({ id: appId });
+      await deleteApp({ token, id: appId });
     } catch (err) {
       console.error("Error deleting application:", err);
       alert("Failed to delete application. Please try again.");
@@ -50,11 +55,11 @@ export default function ApplicationsPage() {
   };
 
   const handleNotesBlur = async (appId: any, currentNotes: string, newNotes: string) => {
-    if (currentNotes === newNotes) return;
+    if (!token || currentNotes === newNotes) return;
 
     setSavingStatus((prev) => ({ ...prev, [appId]: "saving" }));
     try {
-      await updateNotes({ id: appId, notes: newNotes });
+      await updateNotes({ token, id: appId, notes: newNotes });
       setSavingStatus((prev) => ({ ...prev, [appId]: "saved" }));
       setTimeout(() => {
         setSavingStatus((prev) => ({ ...prev, [appId]: null }));
@@ -141,18 +146,18 @@ export default function ApplicationsPage() {
                     <Phone className="w-4 h-4 text-orange-500 shrink-0" />
                     <span className="text-sm truncate">{app.phone}</span>
                   </div>
-                  {app.resumeUrl && (
+                  {safeUrl(app.resumeUrl) && (
                     <div className="flex items-center space-x-3 text-slate-600">
                       <FileText className="w-4 h-4 text-orange-500 shrink-0" />
-                      <a href={app.resumeUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-orange-600 hover:underline flex items-center gap-1 font-semibold">
+                      <a href={safeUrl(app.resumeUrl)} target="_blank" rel="noopener noreferrer" className="text-sm text-orange-600 hover:underline flex items-center gap-1 font-semibold">
                         View Resume <ExternalLink className="w-3 h-3" />
                       </a>
                     </div>
                   )}
-                  {app.portfolioUrl && (
+                  {safeUrl(app.portfolioUrl) && (
                     <div className="flex items-center space-x-3 text-slate-600">
                       <ExternalLink className="w-4 h-4 text-orange-500 shrink-0" />
-                      <a href={app.portfolioUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-orange-600 hover:underline flex items-center gap-1">
+                      <a href={safeUrl(app.portfolioUrl)} target="_blank" rel="noopener noreferrer" className="text-sm text-orange-600 hover:underline flex items-center gap-1">
                         View Portfolio
                       </a>
                     </div>

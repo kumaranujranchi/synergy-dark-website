@@ -1057,14 +1057,14 @@
         const dots = showTypingIndicator();
 
         try {
-          // 1. Generate premium sales-focused chat summary via Convex HTTP Action API
+          // 1. Generate premium sales-focused chat summary via Convex Action API
           let summaryVal = "No summary generated.";
           try {
             const summaryResp = await fetch(`${convexUrl}/api/run/chat/summarizeChat`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                args: { history: chatHistory },
+                args: { history: chatHistory, turnstileToken: turnstileToken || undefined },
                 format: "json"
               })
             });
@@ -1262,12 +1262,37 @@
     chatBody.scrollTop = chatBody.scrollHeight;
   }
 
-  // Pure Vanilla Markdown parser for rich formatted lists, bold text and custom links
+  // Escape HTML before markdown formatting to prevent XSS
+  function escapeHtmlText(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function sanitizeLinkHref(url) {
+    const trimmed = String(url || "").trim();
+    if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+    if (/^[a-zA-Z0-9_-]+\.html$/i.test(trimmed)) return trimmed;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        return parsed.href;
+      }
+    } catch {
+      // invalid URL
+    }
+    return "#";
+  }
+
+  // Pure Vanilla Markdown parser for rich formatted lists, bold text and safe links
   function parseMarkdown(mdText) {
     if (!mdText) return "";
-    let html = mdText;
+    let html = escapeHtmlText(mdText);
 
-    // Headings (using multiline anchors and safe RGB style tags to prevent regex feedback loop)
+    // Headings
     html = html.replace(/^###\s*(.*)$/gm, '<strong style="color: rgb(255, 94, 20); display: block; margin-top: 10px; font-size: 14px;">$1</strong>');
     html = html.replace(/^##\s*(.*)$/gm, '<strong style="color: rgb(255, 94, 20); display: block; margin-top: 12px; font-size: 15px;">$1</strong>');
     html = html.replace(/^#\s*(.*)$/gm, '<strong style="color: rgb(255, 94, 20); display: block; margin-top: 14px; font-size: 16px;">$1</strong>');
@@ -1282,8 +1307,11 @@
     // Bullet points: - point -> <li>point</li>
     html = html.replace(/^\-\s(.*)$/gm, "<li>$1</li>");
 
-    // Hyperlinks: [label](href) -> anchor tag
-    html = html.replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" style="color: #ff8c42; text-decoration: underline; font-weight: bold;" target="_blank">$1</a>');
+    // Hyperlinks: [label](href) -> safe anchor tag
+    html = html.replace(/\[(.*?)\]\((.*?)\)/g, function (_m, label, rawHref) {
+      const safeHref = escapeHtmlText(sanitizeLinkHref(rawHref.replace(/&amp;/g, "&")));
+      return '<a href="' + safeHref + '" style="color: #ff8c42; text-decoration: underline; font-weight: bold;" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+    });
 
     return `<p>${html}</p>`
       .replace(/<p><li>/g, "<ul><li>")

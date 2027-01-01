@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
+import { useAuth } from "@/components/AuthProvider";
 import Link from "next/link";
 import dynamic from 'next/dynamic';
 import 'react-quill-new/dist/quill.snow.css';
@@ -51,7 +52,8 @@ type ContentItem = {
 };
 
 export default function ContentPage() {
-  const content = useQuery(api.content.listAll);
+  const { token } = useAuth();
+  const content = useQuery(api.content.listAll, token ? { token } : "skip");
   const deleteContent = useMutation(api.content.deleteContent);
   const togglePublish = useMutation(api.content.togglePublish);
   const updateContent = useMutation(api.content.updateContent);
@@ -66,9 +68,10 @@ export default function ContentPage() {
   const [uploadStatus, setUploadStatus] = useState("");
 
   const handleDelete = async (id: any) => {
+    if (!token) return;
     if (window.confirm("Are you sure you want to delete this article?")) {
       try {
-        await deleteContent({ id });
+        await deleteContent({ token, id });
       } catch (error) {
         console.error(error);
         alert("Failed to delete article.");
@@ -77,8 +80,9 @@ export default function ContentPage() {
   };
 
   const handleTogglePublish = async (id: any, currentStatus: boolean) => {
+    if (!token) return;
     try {
-      await togglePublish({ id, isPublished: !currentStatus });
+      await togglePublish({ token, id, isPublished: !currentStatus });
     } catch (error) {
       console.error(error);
     }
@@ -118,25 +122,25 @@ export default function ContentPage() {
   };
 
   const handleUpdate = async () => {
-    if (!editingItem || !formData) return;
+    if (!editingItem || !formData || !token) return;
     setIsSubmitting(true);
     setUploadStatus("Saving...");
     try {
       let finalImageUrl = formData.imageUrl;
       if (selectedFile) {
         setUploadStatus("Uploading image...");
-        const postUrl = await generateUploadUrl();
+        const postUrl = await generateUploadUrl({ token });
         const result = await fetch(postUrl, {
           method: "POST",
           headers: { "Content-Type": selectedFile.type },
           body: selectedFile,
         });
         const { storageId } = await result.json();
-        const generatedUrl = await generateFileUrl({ storageId });
+        const generatedUrl = await generateFileUrl({ token, storageId });
         finalImageUrl = generatedUrl || "";
       }
       setUploadStatus("Updating...");
-      await updateContent({ id: editingItem._id, ...formData, imageUrl: finalImageUrl });
+      await updateContent({ token, id: editingItem._id, ...formData, imageUrl: finalImageUrl });
       closeEdit();
     } catch (error) {
       alert("Error updating: " + error);

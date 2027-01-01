@@ -2,6 +2,7 @@
 
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
+import { useAuth } from "@/components/AuthProvider";
 import Link from "next/link";
 import { Plus, MapPin, Briefcase, Clock, ToggleLeft, ToggleRight } from "lucide-react";
 import { 
@@ -15,11 +16,13 @@ import {
 import { Badge } from "@/components/ui/badge";
 
 export default function JobsPage() {
-  const jobs = useQuery(api.jobs.listJobs);
+  const { token } = useAuth();
+  const jobs = useQuery(api.jobs.listJobs, token ? { token } : "skip");
   const toggleStatus = useMutation(api.jobs.toggleJobStatus);
 
   const handleToggle = async (id: any, currentStatus: boolean) => {
-    await toggleStatus({ id, isActive: !currentStatus });
+    if (!token) return;
+    await toggleStatus({ token, id, isActive: !currentStatus });
   };
 
   if (jobs === undefined) {

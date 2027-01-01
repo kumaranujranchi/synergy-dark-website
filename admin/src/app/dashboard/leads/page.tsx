@@ -2,6 +2,7 @@
 
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
+import { useAuth } from "@/components/AuthProvider";
 import { 
   Table, 
   TableBody, 
@@ -12,11 +13,13 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 export default function LeadsPage() {
-  const leads = useQuery(api.leads.listLeads);
+  const { token } = useAuth();
+  const leads = useQuery(api.leads.listLeads, token ? { token } : "skip");
   const updateStatus = useMutation(api.leads.updateLeadStatus);
 
   const handleStatusChange = async (id: any, status: string) => {
-    await updateStatus({ id, status });
+    if (!token) return;
+    await updateStatus({ token, id, status });
   };
 
   if (leads === undefined) {

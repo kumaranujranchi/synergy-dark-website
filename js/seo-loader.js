@@ -20,14 +20,15 @@
       const response = await fetch(`${convexEndpoint}/api/run/seo/getActiveConfig`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ page: pageSlug }),
+        body: JSON.stringify({ args: { page: pageSlug }, format: "json" }),
       });
 
       if (!response.ok) {
         throw new Error(`Failed to fetch SEO config for ${pageSlug}`);
       }
 
-      const result = await response.json();
+      const payload = await response.json();
+      const result = payload && payload.value ? payload.value : null;
       if (!result) return;
 
       // 3. Update Meta Search Headers
@@ -119,18 +120,25 @@
     document.head.appendChild(schemaScript);
   }
 
+  function escapeHtml(value) {
+    return String(value || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
   function updateDOMContent(config) {
     // A. Dynamic Hero Headline
     if (config.heroHeadline) {
       const heroHeadlineEl = document.querySelector(".hero_title, .tv_hero_title");
       if (heroHeadlineEl) {
-        // Look for span to keep gradient style if present
         if (heroHeadlineEl.querySelector("span") && config.heroHeadline.toLowerCase().includes("growth")) {
-          // Keep default formatting fallback if growth is present
-          const cleanText = config.heroHeadline.replace(/growth/i, "<span>Growth</span>");
-          heroHeadlineEl.innerHTML = cleanText;
+          const escaped = escapeHtml(config.heroHeadline);
+          heroHeadlineEl.innerHTML = escaped.replace(/growth/i, "<span>Growth</span>");
         } else {
-          heroHeadlineEl.innerHTML = config.heroHeadline;
+          heroHeadlineEl.textContent = config.heroHeadline;
         }
       }
     }
@@ -139,7 +147,7 @@
     if (config.heroSubheadline) {
       const heroDescEl = document.querySelector(".hero-desc");
       if (heroDescEl) {
-        heroDescEl.innerHTML = config.heroSubheadline;
+        heroDescEl.textContent = config.heroSubheadline;
       }
     }
 
@@ -153,7 +161,7 @@
             newHTML += `
               <div class="text">
                 <img class="rotate" src="images/common/shapes/marque-shap.webp" alt="">
-                <h2 class="title">${keyword}</h2>
+                <h2 class="title">${escapeHtml(keyword)}</h2>
               </div>
             `;
           });

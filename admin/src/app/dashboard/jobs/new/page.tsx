@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "../../../../../convex/_generated/api";
+import { useAuth } from "@/components/AuthProvider";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Save, Briefcase, Plus, Trash2, HelpCircle } from "lucide-react";
 import Link from "next/link";
 
 export default function NewJobPage() {
   const router = useRouter();
+  const { token } = useAuth();
   const postJob = useMutation(api.jobs.postJob);
   
   const [loading, setLoading] = useState(false);
@@ -40,9 +42,11 @@ export default function NewJobPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!token) return;
     setLoading(true);
     try {
       await postJob({
+        token,
         ...formData,
         customQuestions: questions.length > 0 ? questions : undefined,
       });

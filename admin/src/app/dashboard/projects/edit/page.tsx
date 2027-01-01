@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, Suspense } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../../convex/_generated/api";
+import { useAuth } from "@/components/AuthProvider";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, Save, UploadCloud, X } from "lucide-react";
 import Link from "next/link";
@@ -10,6 +11,7 @@ import { Id } from "../../../../../convex/_generated/dataModel";
 
 function EditProjectContent() {
   const router = useRouter();
+  const { token } = useAuth();
   const searchParams = useSearchParams();
   const projectId = searchParams.get("id") as Id<"projects"> | null;
 
@@ -65,11 +67,11 @@ function EditProjectContent() {
   };
 
   const handleUpload = async () => {
-    if (!selectedFile) return null;
+    if (!selectedFile || !token) return null;
     
     setUploading(true);
     try {
-      const postUrl = await generateUploadUrl();
+      const postUrl = await generateUploadUrl({ token });
       
       const result = await fetch(postUrl, {
         method: "POST",
@@ -111,7 +113,9 @@ function EditProjectContent() {
         return;
       }
 
+      if (!token) return;
       await updateProject({
+        token,
         id: projectId,
         ...formData,
         imageUrl: finalImageUrl,

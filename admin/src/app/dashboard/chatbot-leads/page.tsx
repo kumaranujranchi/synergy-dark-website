@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Fragment } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
+import { useAuth } from "@/components/AuthProvider";
 import { Badge } from "@/components/ui/badge";
 import { 
   Bot, 
@@ -21,7 +22,8 @@ import {
 } from "lucide-react";
 
 export default function ChatbotLeadsPage() {
-  const leads = useQuery(api.leads.listLeads);
+  const { token } = useAuth();
+  const leads = useQuery(api.leads.listLeads, token ? { token } : "skip");
   const updateStatus = useMutation(api.leads.updateLeadStatus);
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
 
@@ -39,7 +41,8 @@ export default function ChatbotLeadsPage() {
   ) || chatbotLeads[0];
 
   const handleStatusChange = async (id: any, status: string) => {
-    await updateStatus({ id, status });
+    if (!token) return;
+    await updateStatus({ token, id, status });
   };
 
   // Timeline transcript string parser
@@ -58,17 +61,32 @@ export default function ChatbotLeadsPage() {
     });
   };
 
-  // Render Markdown formatter (to replace **bold** with strong HTML, and support clean list bullets/linebreaks)
+  // Safe React JSX formatter for **bold** and line breaks (no dangerouslySetInnerHTML)
   const renderFormattedText = (text: string | undefined) => {
-    if (!text) return "";
-    
-    // Replace **bold text** with strong tags inheriting colors safely
-    let html = text.replace(/\*\*(.*?)\*\*/g, '<strong class="font-extrabold text-inherit">$1</strong>');
-    
-    // Clean up carriage returns and map remaining newlines to br
-    html = html.replace(/\r/g, "").replace(/\n/g, "<br />");
-    
-    return <span dangerouslySetInnerHTML={{ __html: html }} />;
+    if (!text) return null;
+    const lines = text.replace(/\r/g, "").split("\n");
+    return (
+      <span>
+        {lines.map((line, lineIdx) => {
+          const parts = line.split(/(\*\*.*?\*\*)/g);
+          return (
+            <Fragment key={lineIdx}>
+              {parts.map((part, partIdx) => {
+                if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+                  return (
+                    <strong key={partIdx} className="font-extrabold text-inherit">
+                      {part.slice(2, -2)}
+                    </strong>
+                  );
+                }
+                return <Fragment key={partIdx}>{part}</Fragment>;
+              })}
+              {lineIdx < lines.length - 1 && <br />}
+            </Fragment>
+          );
+        })}
+      </span>
+    );
   };
 
   return (

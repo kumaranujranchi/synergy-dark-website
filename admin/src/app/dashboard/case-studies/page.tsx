@@ -2,17 +2,20 @@
 
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
+import { useAuth } from "@/components/AuthProvider";
 import Link from "next/link";
 import { Plus, Trash2, BookOpen } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export default function CaseStudiesPage() {
+  const { token } = useAuth();
   const caseStudies = useQuery(api.caseStudies.listCaseStudies);
   const deleteCaseStudy = useMutation(api.caseStudies.deleteCaseStudy);
 
   const handleDelete = async (id: any) => {
+    if (!token) return;
     if (confirm("Are you sure you want to delete this case study?")) {
-      await deleteCaseStudy({ id });
+      await deleteCaseStudy({ token, id });
     }
   };
 

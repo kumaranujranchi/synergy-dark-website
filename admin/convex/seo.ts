@@ -1,8 +1,10 @@
-import { mutation, query, action } from "./_generated/server";
+import { internalMutation, mutation, query, action } from "./_generated/server";
 import { v } from "convex/values";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
+import { requireAdmin, requireAdminAction } from "./lib/security";
 
 const anyApi = api as any;
+const anyInternal = internal as any;
 
 // Helper to provide read-only in-memory fallbacks if database record doesn't exist yet
 function getInMemoryFallback(page: string, now: number) {
@@ -81,10 +83,11 @@ export const getActiveConfig = query({
   },
 });
 
-// 2. Ensure a config physically exists (Mutation to seed table on admin demand)
+// 2. Ensure a config physically exists (Admin only)
 export const ensureConfig = mutation({
-  args: { page: v.string() },
+  args: { token: v.string(), page: v.string() },
   handler: async (ctx, args) => {
+    await requireAdmin(ctx, args.token);
     const config = await ctx.db
       .query("seo_configs")
       .withIndex("by_page", (q) => q.eq("page", args.page))
@@ -99,14 +102,15 @@ export const ensureConfig = mutation({
   },
 });
 
-// 3. List all SEO configs (Seeds on listing if missing to give Admin a persistent ID)
+// 3. List all SEO configs (Admin only - contains pendingReview)
 export const listConfigs = query({
-  handler: async (ctx) => {
+  args: { token: v.string() },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx, args.token);
     const dbConfigs = await ctx.db.query("seo_configs").order("desc").collect();
     const requiredPages = ["home", "contact", "blog"];
     const now = Date.now();
 
-    // Map existing ones or merge virtual defaults to prevent crashes or delays
     const mergedList = [...dbConfigs];
     for (const page of requiredPages) {
       if (!dbConfigs.some((c) => c.page === page)) {
@@ -121,10 +125,11 @@ export const listConfigs = query({
   },
 });
 
-// 4. Update active config manually (Handles upsert automatically!)
+// 4. Update active config manually (Admin only)
 export const updateConfig = mutation({
   args: {
-    id: v.string(), // Accepts virtual ID as string or physical Id type
+    token: v.string(),
+    id: v.string(),
     page: v.string(),
     metaTitle: v.string(),
     metaDescription: v.string(),
@@ -134,7 +139,8 @@ export const updateConfig = mutation({
     marqueeKeywords: v.array(v.string()),
   },
   handler: async (ctx, args) => {
-    const { id, page, ...updates } = args;
+    await requireAdmin(ctx, args.token);
+    const { token: _token, id: _id, page, ...updates } = args;
     
     // Check if configuration already exists physically
     const existing = await ctx.db
@@ -162,14 +168,16 @@ export const updateConfig = mutation({
   },
 });
 
-// 5. Toggle autopilot state
+// 5. Toggle autopilot state (Admin only)
 export const toggleAutoPilot = mutation({
   args: {
+    token: v.string(),
     id: v.string(),
     page: v.string(),
     enabled: v.boolean(),
   },
   handler: async (ctx, args) => {
+    await requireAdmin(ctx, args.token);
     const existing = await ctx.db
       .query("seo_configs")
       .withIndex("by_page", (q) => q.eq("page", args.page))
@@ -190,13 +198,15 @@ export const toggleAutoPilot = mutation({
   },
 });
 
-// 6. Approve pending AI SEO recommendations
+// 6. Approve pending AI SEO recommendations (Admin only)
 export const approvePending = mutation({
   args: {
+    token: v.string(),
     id: v.string(),
     page: v.string(),
   },
   handler: async (ctx, args) => {
+    await requireAdmin(ctx, args.token);
     const existing = await ctx.db
       .query("seo_configs")
       .withIndex("by_page", (q) => q.eq("page", args.page))
@@ -220,8 +230,8 @@ export const approvePending = mutation({
   },
 });
 
-// 7. Directly patch AI recommendations (Used internally by AI Action)
-export const saveAIRecommendation = mutation({
+// 7. Directly patch AI recommendations (Internal only - used by AI Action)
+export const saveAIRecommendation = internalMutation({
   args: {
     page: v.string(),
     metaTitle: v.string(),
@@ -280,15 +290,17 @@ export const saveAIRecommendation = mutation({
   },
 });
 
-// 8. Action: Run DeepSeek SEO Keyword Research & Recommendation Engine
+// 8. Action: Run DeepSeek SEO Keyword Research & Recommendation Engine (Admin only)
 export const generateSEORecommendations = action({
   args: {
+    token: v.string(),
     page: v.string(),
   },
   handler: async (ctx, args) => {
+    await requireAdminAction(ctx, args.token);
     const apiKey = process.env.DEEPSEEK_API_KEY;
     if (!apiKey) {
-      throw new Error("DEEPSEEK_API_KEY is not configured on the Convex dashboard.");
+      throw new Error("SEO AI service is not configured.");
     }
 
     // Retrieve active configuration
@@ -340,8 +352,8 @@ Return ONLY the JSON structure.`;
       });
 
       if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`DeepSeek SEO recommendation request failed: ${errText}`);
+        console.error("DeepSeek SEO recommendation failed with status:", response.status);
+        throw new Error("AI SEO recommendation service failed.");
       }
 
       const resData = await response.json();
@@ -361,13 +373,13 @@ Return ONLY the JSON structure.`;
         applyImmediately: autoPilotEnabled, // If autopilot is enabled, apply immediately!
       };
 
-      // Call mutation to save in database
-      await ctx.runMutation(anyApi.seo.saveAIRecommendation, result);
+      // Call internal mutation to save in database
+      await ctx.runMutation(anyInternal.seo.saveAIRecommendation, result);
 
       return { success: true, applied: autoPilotEnabled, result };
-    } catch (err: any) {
-      console.error("DeepSeek SEO Action error:", err);
-      throw new Error(`AI Search optimization failed: ${err.message}`);
+    } catch {
+      console.error("DeepSeek SEO Action error.");
+      throw new Error("AI Search optimization failed. Please try again.");
     }
   },
 });

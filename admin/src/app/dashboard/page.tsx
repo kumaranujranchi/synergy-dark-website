@@ -9,13 +9,15 @@ import {
 } from "lucide-react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
+import { useAuth } from "@/components/AuthProvider";
 
 export default function DashboardHome() {
-  const leads = useQuery(api.leads.listLeads);
-  const subscribers = useQuery(api.subscribers.listSubscribers);
-  const content = useQuery(api.content.listAll);
+  const { token } = useAuth();
+  const leads = useQuery(api.leads.listLeads, token ? { token } : "skip");
+  const subscribers = useQuery(api.subscribers.listSubscribers, token ? { token } : "skip");
+  const content = useQuery(api.content.listAll, token ? { token } : "skip");
   const projects = useQuery(api.projects.listProjects);
-  const applications = useQuery(api.jobs.listApplications, {});
+  const applications = useQuery(api.jobs.listApplications, token ? { token } : "skip");
 
   const stats = [
     { name: "Total Leads", value: leads?.length ?? "-", icon: Users, color: "bg-[#f05a28]" },
@@ -70,7 +72,7 @@ export default function DashboardHome() {
             <span className="flex h-2 w-2 rounded-full bg-green-500"></span>
           </div>
           <div className="flex items-center justify-between p-3 bg-green-50 border border-green-100 rounded-lg mt-3">
-            <span className="text-sm text-green-700 font-medium">Clerk Auth</span>
+            <span className="text-sm text-green-700 font-medium">Admin Session Auth</span>
             <span className="flex h-2 w-2 rounded-full bg-green-500"></span>
           </div>
         </div>

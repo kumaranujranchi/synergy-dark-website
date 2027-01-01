@@ -15,6 +15,7 @@ import type * as comments from "../comments.js";
 import type * as content from "../content.js";
 import type * as jobs from "../jobs.js";
 import type * as leads from "../leads.js";
+import type * as lib_security from "../lib/security.js";
 import type * as projects from "../projects.js";
 import type * as seed from "../seed.js";
 import type * as seo from "../seo.js";
@@ -35,6 +36,7 @@ declare const fullApi: ApiFromModules<{
   content: typeof content;
   jobs: typeof jobs;
   leads: typeof leads;
+  "lib/security": typeof lib_security;
   projects: typeof projects;
   seed: typeof seed;
   seo: typeof seo;

@@ -82,7 +82,15 @@ export default defineSchema({
   sessions: defineTable({
     token: v.string(),
     createdAt: v.number(),
+    expiresAt: v.optional(v.number()),
   }).index("by_token", ["token"]),
+
+  // Server-side Rate Limiting
+  rateLimits: defineTable({
+    key: v.string(),
+    count: v.number(),
+    resetAt: v.number(),
+  }).index("by_key", ["key"]),
 
   // Job Applications
   jobApplications: defineTable({
@@ -122,7 +130,9 @@ export default defineSchema({
     comment: v.string(),
     isApproved: v.boolean(),
     createdAt: v.number(),
-  }).index("by_content", ["contentId", "isApproved"]),
+  })
+    .index("by_content", ["contentId", "isApproved"])
+    .index("by_approved", ["isApproved", "createdAt"]),
 
   // Dynamic SEO Configurations & AI Tracking
   seo_configs: defineTable({

@@ -2,6 +2,7 @@
 
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
+import { useAuth } from "@/components/AuthProvider";
 import { Mail, Download } from "lucide-react";
 import { 
   Table, 
@@ -13,7 +14,8 @@ import {
 } from "@/components/ui/table";
 
 export default function SubscribersPage() {
-  const subscribers = useQuery(api.subscribers.listSubscribers);
+  const { token } = useAuth();
+  const subscribers = useQuery(api.subscribers.listSubscribers, token ? { token } : "skip");
 
   if (subscribers === undefined) {
     return <div className="flex items-center justify-center h-64 text-slate-500">Loading subscribers...</div>;

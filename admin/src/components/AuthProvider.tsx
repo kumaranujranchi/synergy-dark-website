@@ -6,6 +6,7 @@ import { api } from "../../convex/_generated/api";
 import { useRouter } from "next/navigation";
 
 interface AuthContextType {
+  token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (password: string) => Promise<void>;
@@ -57,7 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, isLoading, login, logout }}>
+    <AuthContext.Provider value={{ token, isAuthenticated, isLoading, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

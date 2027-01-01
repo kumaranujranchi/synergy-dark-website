@@ -1,9 +1,9 @@
-import { mutation } from "./_generated/server";
+import { internalMutation } from "./_generated/server";
 
-export const seed = mutation({
+// Internal only: runnable via Convex CLI/dashboard, never exposed publicly.
+export const seed = internalMutation({
   args: {},
   handler: async (ctx) => {
-    // 1. Add some Projects
     await ctx.db.insert("projects", {
       title: "SaaS Platform for Real Estate",
       description: "A high-performance platform for real estate agents to manage listings and leads.",
@@ -22,7 +22,6 @@ export const seed = mutation({
       order: 2,
     });
 
-    // 2. Add some Blogs
     await ctx.db.insert("content", {
       type: "blog",
       title: "The Future of AI in Digital Marketing",
@@ -34,7 +33,6 @@ export const seed = mutation({
       publishedAt: Date.now(),
     });
 
-    // 3. Add some Job Postings
     await ctx.db.insert("jobs", {
       title: "Senior Brand Strategist",
       location: "Remote / Hybrid",

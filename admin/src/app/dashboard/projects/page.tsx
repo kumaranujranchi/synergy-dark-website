@@ -2,6 +2,8 @@
 
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
+import { useAuth } from "@/components/AuthProvider";
+import { safeUrl } from "@/lib/utils";
 import Link from "next/link";
 import { Plus, Trash2, Pencil, ExternalLink, FolderKanban } from "lucide-react";
 import { 
@@ -15,12 +17,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 
 export default function ProjectsPage() {
+  const { token } = useAuth();
   const projects = useQuery(api.projects.listProjects);
   const deleteProject = useMutation(api.projects.deleteProject);
 
   const handleDelete = async (id: any) => {
+    if (!token) return;
     if (confirm("Are you sure you want to delete this project?")) {
-      await deleteProject({ id });
+      await deleteProject({ token, id });
     }
   };
 
@@ -83,10 +87,11 @@ export default function ProjectsPage() {
                 </div>
               </div>
               <p className="text-sm text-slate-500 line-clamp-2 mb-4">{project.description}</p>
-              {project.projectUrl && (
+              {safeUrl(project.projectUrl) && (
                 <a 
-                  href={project.projectUrl} 
+                  href={safeUrl(project.projectUrl)} 
                   target="_blank" 
+                  rel="noopener noreferrer"
                   className="inline-flex items-center text-sm font-medium text-orange-600 hover:text-orange-700"
                 >
                   View Project <ExternalLink className="w-3 h-3 ml-1" />

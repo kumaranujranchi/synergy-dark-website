@@ -3,12 +3,14 @@
 import { useState, useRef } from "react";
 import { useMutation } from "convex/react";
 import { api } from "../../../../../convex/_generated/api";
+import { useAuth } from "@/components/AuthProvider";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Save, Image as ImageIcon, UploadCloud, X } from "lucide-react";
 import Link from "next/link";
 
 export default function NewCaseStudyPage() {
   const router = useRouter();
+  const { token } = useAuth();
   const generateUploadUrl = useMutation(api.upload.generateUploadUrl);
   const addCaseStudy = useMutation(api.caseStudies.addCaseStudy);
   
@@ -39,11 +41,11 @@ export default function NewCaseStudyPage() {
   };
 
   const handleUpload = async () => {
-    if (!selectedFile) return null;
+    if (!selectedFile || !token) return null;
     
     setUploading(true);
     try {
-      const postUrl = await generateUploadUrl();
+      const postUrl = await generateUploadUrl({ token });
       const result = await fetch(postUrl, {
         method: "POST",
         headers: { "Content-Type": selectedFile.type },
@@ -82,7 +84,9 @@ export default function NewCaseStudyPage() {
         return;
       }
 
+      if (!token) return;
       await addCaseStudy({
+        token,
         ...formData,
         imageUrl: finalImageUrl,
       });

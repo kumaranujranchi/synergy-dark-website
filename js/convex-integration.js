@@ -60,7 +60,7 @@ $(document).ready(function() {
             const result = await submitLead(formData);
             
             if (result.error) {
-                alert("Error: " + result.error);
+                alert("Could not submit your message. Please check your details and try again.");
             } else {
                 alert("Thank you! Your message has been sent successfully.");
                 $form[0].reset();
@@ -83,7 +83,7 @@ $(document).ready(function() {
         try {
             const result = await subscribeNewsletter(email);
             if (result.error) {
-                alert("Subscription failed: " + result.error);
+                alert("Subscription failed. Please enter a valid email and try again.");
             } else {
                 alert("Thank you for subscribing!");
                 $(this)[0].reset();

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useAction } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
+import { useAuth } from "@/components/AuthProvider";
 import { Badge } from "@/components/ui/badge";
 import { 
   Bot, 
@@ -25,7 +26,8 @@ import {
 } from "lucide-react";
 
 export default function SEOCommandCenter() {
-  const configs = useQuery(api.seo.listConfigs);
+  const { token } = useAuth();
+  const configs = useQuery(api.seo.listConfigs, token ? { token } : "skip");
   const getHomeConfig = useQuery(api.seo.getActiveConfig, { page: "home" });
   const getContactConfig = useQuery(api.seo.getActiveConfig, { page: "contact" });
   const getBlogConfig = useQuery(api.seo.getActiveConfig, { page: "blog" });
@@ -48,29 +50,31 @@ export default function SEOCommandCenter() {
   const [marqueeKeywordsString, setMarqueeKeywordsString] = useState("");
   const [loadedPageSlug, setLoadedPageSlug] = useState<string | null>(null);
 
-  if (configs === undefined) {
+  const activeConfig = configs ? (configs.find((c) => c.page === activePageSlug) || configs[0]) : undefined;
+
+  useEffect(() => {
+    if (activeConfig && loadedPageSlug !== activeConfig.page) {
+      setMetaTitle(activeConfig.metaTitle);
+      setMetaDescription(activeConfig.metaDescription);
+      setKeywordsString(activeConfig.keywords.join(", "));
+      setHeroHeadline(activeConfig.heroHeadline);
+      setHeroSubheadline(activeConfig.heroSubheadline);
+      setMarqueeKeywordsString(activeConfig.marqueeKeywords.join(", "));
+      setLoadedPageSlug(activeConfig.page);
+    }
+  }, [activeConfig, loadedPageSlug]);
+
+  if (configs === undefined || !activeConfig) {
     return <div className="flex items-center justify-center h-screen text-slate-500 font-medium">Loading SEO configurations...</div>;
-  }
-
-  // Active configuration mapping
-  const activeConfig = configs.find((c) => c.page === activePageSlug) || configs[0];
-
-  if (activeConfig && loadedPageSlug !== activeConfig.page) {
-    setMetaTitle(activeConfig.metaTitle);
-    setMetaDescription(activeConfig.metaDescription);
-    setKeywordsString(activeConfig.keywords.join(", "));
-    setHeroHeadline(activeConfig.heroHeadline);
-    setHeroSubheadline(activeConfig.heroSubheadline);
-    setMarqueeKeywordsString(activeConfig.marqueeKeywords.join(", "));
-    setLoadedPageSlug(activeConfig.page);
   }
 
   const handleManualSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeConfig) return;
+    if (!activeConfig || !token) return;
     setSaveSuccess(true);
 
     await updateConfigManual({
+      token,
       id: activeConfig._id,
       page: activeConfig.page,
       metaTitle,
@@ -85,10 +89,10 @@ export default function SEOCommandCenter() {
   };
 
   const handleTriggerAudit = async () => {
-    if (!activeConfig) return;
+    if (!activeConfig || !token) return;
     setIsAuditing(true);
     try {
-      await runSEOAudit({ page: activeConfig.page });
+      await runSEOAudit({ token, page: activeConfig.page });
     } catch (err) {
       console.error("SEO Audit failed:", err);
     } finally {
@@ -97,14 +101,14 @@ export default function SEOCommandCenter() {
   };
 
   const handleApprovePending = async () => {
-    if (!activeConfig) return;
-    await approveSEOChanges({ id: activeConfig._id, page: activeConfig.page });
+    if (!activeConfig || !token) return;
+    await approveSEOChanges({ token, id: activeConfig._id, page: activeConfig.page });
     setLoadedPageSlug(null); // Force form refresh with newly approved active values
   };
 
   const handleAutopilotToggle = async (checked: boolean) => {
-    if (!activeConfig) return;
-    await toggleAutopilot({ id: activeConfig._id, page: activeConfig.page, enabled: checked });
+    if (!activeConfig || !token) return;
+    await toggleAutopilot({ token, id: activeConfig._id, page: activeConfig.page, enabled: checked });
   };
 
   return (

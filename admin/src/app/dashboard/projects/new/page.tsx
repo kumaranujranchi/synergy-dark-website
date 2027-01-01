@@ -3,12 +3,14 @@
 import { useState, useRef } from "react";
 import { useMutation } from "convex/react";
 import { api } from "../../../../../convex/_generated/api";
+import { useAuth } from "@/components/AuthProvider";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Save, Image as ImageIcon, UploadCloud, X } from "lucide-react";
 import Link from "next/link";
 
 export default function NewProjectPage() {
   const router = useRouter();
+  const { token } = useAuth();
   const generateUploadUrl = useMutation(api.projects.generateUploadUrl);
   const addProject = useMutation(api.projects.addProject);
   
@@ -42,12 +44,12 @@ export default function NewProjectPage() {
   };
 
   const handleUpload = async () => {
-    if (!selectedFile) return null;
+    if (!selectedFile || !token) return null;
     
     setUploading(true);
     try {
       // 1. Get a short-lived upload URL
-      const postUrl = await generateUploadUrl();
+      const postUrl = await generateUploadUrl({ token });
       
       // 2. POST the file to the URL
       const result = await fetch(postUrl, {
@@ -90,7 +92,9 @@ export default function NewProjectPage() {
         return;
       }
 
+      if (!token) return;
       await addProject({
+        token,
         ...formData,
         imageUrl: finalImageUrl,
         order: Number(formData.order),
