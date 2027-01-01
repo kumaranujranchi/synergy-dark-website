@@ -14,13 +14,12 @@ async function submitLead(formData) {
                 phone: formData.get("form_phone") || formData.get("phone") || "",
                 subject: formData.get("form_subject") || formData.get("subject") || "",
                 message: formData.get("form_message") || formData.get("message") || "",
-                consentGiven: true,
+                consentGiven: formData.get("dpdp_consent") === "on" || formData.get("dpdp_consent") === "true",
             },
             format: "json"
         }),
     });
-    const result = await response.json();
-    return result.value || result;
+    return await response.json();
 }
 
 async function subscribeNewsletter(email) {
@@ -32,8 +31,7 @@ async function subscribeNewsletter(email) {
             format: "json"
         }),
     });
-    const result = await response.json();
-    return result.value || result;
+    return await response.json();
 }
 
 // Global initialization
@@ -48,12 +46,15 @@ $(document).ready(function() {
         
         // Basic validation + DPDP consent check
         const email = $form.find("input[name='form_email']").val();
-        const consent = $form.find("input[name='dpdp_consent']").is(":checked");
-        if (!email) {
-            alert("Please enter your email.");
+        const name = $form.find("input[name='form_name'], input[name='full_name']").val();
+        const message = $form.find("textarea[name='form_message'], textarea[name='message']").val();
+        const $consent = $form.find("input[name='dpdp_consent']");
+
+        if (!name || !email || !message) {
+            alert("Please fill in your name, email, and message.");
             return;
         }
-        if ($form.find("input[name='dpdp_consent']").length && !consent) {
+        if ($consent.length && !$consent.is(":checked")) {
             alert("Please accept the Privacy Notice consent checkbox before submitting.");
             return;
         }
@@ -65,15 +66,15 @@ $(document).ready(function() {
             const formData = new FormData(this);
             const result = await submitLead(formData);
             
-            if (result.error) {
-                alert("Could not submit your message. Please check your details and try again.");
-            } else {
+            if (result && result.status === "success") {
                 alert("Thank you! Your message has been sent successfully.");
                 $form[0].reset();
+            } else {
+                alert("Could not submit your message. Please check your details and try again.");
             }
         } catch (error) {
             console.error("Submission error:", error);
-            alert("An error occurred. Please check if your backend is running.");
+            alert("An error occurred while sending your message. Please try again.");
         } finally {
             $btnTitle.text(originalText);
             $btn.prop("disabled", false);
@@ -88,14 +89,15 @@ $(document).ready(function() {
 
         try {
             const result = await subscribeNewsletter(email);
-            if (result.error) {
-                alert("Subscription failed. Please enter a valid email and try again.");
-            } else {
+            if (result && result.status === "success") {
                 alert("Thank you for subscribing!");
                 $(this)[0].reset();
+            } else {
+                alert("Subscription failed. Please enter a valid email and try again.");
             }
         } catch (error) {
             console.error("Newsletter error:", error);
+            alert("Subscription failed. Please try again.");
         }
     });
 });
