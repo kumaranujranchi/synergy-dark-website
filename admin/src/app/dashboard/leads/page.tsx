@@ -51,6 +51,7 @@ export default function LeadsPage() {
               <TableHead>Name</TableHead>
               <TableHead>Contact Info</TableHead>
               <TableHead>Subject</TableHead>
+              <TableHead>DPDP Consent</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
@@ -67,6 +68,20 @@ export default function LeadsPage() {
                   {lead.phone && <div className="text-xs text-slate-400">{lead.phone}</div>}
                 </TableCell>
                 <TableCell className="max-w-xs truncate">{lead.subject || "No Subject"}</TableCell>
+                <TableCell>
+                  {lead.consentGiven ? (
+                    <div className="text-[11px] text-green-700 font-medium">
+                      <Badge className="bg-green-100 text-green-700 hover:bg-green-100 text-[10px]">
+                        ✓ Given
+                      </Badge>
+                      <div className="text-[10px] text-slate-400 mt-0.5 font-mono">
+                        {lead.consentNoticeVersion || "v1"}
+                      </div>
+                    </div>
+                  ) : (
+                    <span className="text-[10px] text-slate-400 italic">Legacy</span>
+                  )}
+                </TableCell>
                 <TableCell>
                   <Badge 
                     className={
@@ -104,7 +119,7 @@ export default function LeadsPage() {
             ))}
             {leads.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-12 text-slate-400 italic">
+                <TableCell colSpan={7} className="text-center py-12 text-slate-400 italic">
                   No leads found yet.
                 </TableCell>
               </TableRow>

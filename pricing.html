@@ -734,6 +734,14 @@
                                     <label class="form-label text-white-50 small">Tell Us About Your Brand*</label>
                                     <textarea name="message" class="form-control" rows="4" required placeholder="Describe your business and goals..." style="background: #0f0f0f; border: 1px solid #333; color: #fff; border-radius: 12px; padding: 15px 20px;"></textarea>
                                 </div>
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input type="checkbox" class="form-check-input" id="pricing-dpdp-consent" name="dpdp_consent" required>
+                                        <label class="form-check-label small text-white-50" for="pricing-dpdp-consent">
+                                            I consent to Synergy Brand Architect collecting my details solely to respond to my pricing enquiry, per the <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" style="color: #ff5e14;">Privacy Notice</a>.
+                                        </label>
+                                    </div>
+                                </div>
                                 <div class="col-12 mt-4">
                                     <button type="submit" class="theme-btn-main w-100 text-center d-block py-3" style="border: none; border-radius: 12px;">
                                         <span class="theme-btn-arrow-left theme-bg theme-color-white"><i class="fa-solid fa-arrow-left"></i></span>
@@ -883,6 +891,14 @@
                             <label class="form-label small text-white-50">Additional Requirements / Context (Optional)</label>
                             <textarea id="m-message" class="form-control" rows="3" style="background: #0f0f0f; border: 1px solid #333; color: #fff; border-radius: 12px;"></textarea>
                         </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" id="m-dpdp-consent" name="dpdp_consent" required>
+                                <label class="form-check-label small text-white-50" for="m-dpdp-consent">
+                                    I consent to Synergy Brand Architect collecting my details solely for this onboarding call, per the <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" style="color: #ff5e14;">Privacy Notice</a>.
+                                </label>
+                            </div>
+                        </div>
                         <div class="col-12 mt-4">
                             <button type="submit" class="btn w-100 py-3 font-heading" style="background: #ff5e14; color: #fff; font-weight: 800; border-radius: 12px; border: none;">Request Onboarding Call</button>
                         </div>
@@ -920,8 +936,8 @@
     
     <!-- Convex & AI Integration -->
     <script src="js/convex-config.js?v=2" defer></script>
-    <script src="js/convex-integration.js?v=4" defer></script>
-    <script src="js/convex-fetch.js?v=4" defer></script>
+    <script src="js/convex-integration.js?v=5" defer></script>
+    <script src="js/convex-fetch.js?v=5" defer></script>
     <script src="js/ai-assistant.js?v=2" defer></script>
     
     <!-- Particles Canvas -->
@@ -952,28 +968,60 @@
                 });
             });
 
-            // Handle the Quick Booking Form submission locally
+            // Handle the Quick Booking Form submission directly to Convex leads:addLead
             const bookingForm = document.getElementById('modal-pricing-form');
             if (bookingForm) {
-                bookingForm.addEventListener('submit', function(e) {
+                bookingForm.addEventListener('submit', async function(e) {
                     e.preventDefault();
+                    const consentEl = document.getElementById('m-dpdp-consent');
+                    if (consentEl && !consentEl.checked) {
+                        alert('Please accept the Privacy Notice consent checkbox before submitting.');
+                        return;
+                    }
                     const submitBtn = this.querySelector('button[type="submit"]');
+                    const originalText = submitBtn.innerText;
                     submitBtn.innerText = 'Submitting...';
                     submitBtn.disabled = true;
 
-                    // Form Data
                     const name = document.getElementById('m-name').value;
                     const email = document.getElementById('m-email').value;
                     const phone = document.getElementById('m-phone').value;
                     const msg = document.getElementById('m-message').value;
                     const plan = document.getElementById('modal-plan-input').value;
 
-                    // Submit to Convex backend or handle gracefully
-                    setTimeout(function() {
-                        document.getElementById('modal-success').classList.remove('none');
-                        document.getElementById('modal-success').style.display = 'block';
-                        submitBtn.innerText = 'Submitted Successfully!';
-                    }, 1000);
+                    try {
+                        const res = await fetch(`${CONVEX_URL}/api/run/leads/addLead`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                args: {
+                                    name: name,
+                                    email: email,
+                                    phone: phone,
+                                    subject: `Pricing Plan Inquiry: ${plan}`,
+                                    message: msg || `Interested in ${plan}`,
+                                    consentGiven: true,
+                                },
+                                format: 'json',
+                            }),
+                        });
+                        const data = await res.json();
+                        if (data && data.status === 'success') {
+                            const okEl = document.getElementById('modal-success');
+                            okEl.classList.remove('d-none');
+                            okEl.style.display = 'block';
+                            submitBtn.innerText = 'Submitted Successfully!';
+                            bookingForm.reset();
+                        } else {
+                            alert('Could not submit your inquiry. Please check your details and try again.');
+                            submitBtn.innerText = originalText;
+                            submitBtn.disabled = false;
+                        }
+                    } catch (err) {
+                        alert('An error occurred while submitting. Please try again.');
+                        submitBtn.innerText = originalText;
+                        submitBtn.disabled = false;
+                    }
                 });
             }
         });

@@ -9,8 +9,8 @@ async function submitLead(formData) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
             args: {
-                name: formData.get("form_name") || formData.get("full_name") || "",
-                email: formData.get("form_email") || "",
+                name: formData.get("form_name") || formData.get("full_name") || formData.get("name") || "",
+                email: formData.get("form_email") || formData.get("email") || "",
                 phone: formData.get("form_phone") || formData.get("phone") || "",
                 subject: formData.get("form_subject") || formData.get("subject") || "",
                 message: formData.get("form_message") || formData.get("message") || "",
@@ -36,17 +36,17 @@ async function subscribeNewsletter(email) {
 
 // Global initialization
 $(document).ready(function() {
-    // Contact Form Handler
-    $("#contact_form").on("submit", async function(e) {
+    // Contact / Lead Form Handler (handles #contact_form on /contact and #contact-form on home & /pricing)
+    $("#contact_form, #contact-form").on("submit", async function(e) {
         e.preventDefault();
         const $form = $(this);
         const $btn = $form.find("button[type='submit']");
-        const $btnTitle = $btn.find(".btn-title");
-        const originalText = $btnTitle.text();
+        const $btnLabel = $btn.find(".btn-title, .theme-btn").first();
+        const originalText = $btnLabel.length ? $btnLabel.text() : $btn.text();
         
         // Basic validation + DPDP consent check
-        const email = $form.find("input[name='form_email']").val();
-        const name = $form.find("input[name='form_name'], input[name='full_name']").val();
+        const email = $form.find("input[name='form_email'], input[name='email']").val();
+        const name = $form.find("input[name='form_name'], input[name='full_name'], input[name='name']").val();
         const message = $form.find("textarea[name='form_message'], textarea[name='message']").val();
         const $consent = $form.find("input[name='dpdp_consent']");
 
@@ -59,7 +59,11 @@ $(document).ready(function() {
             return;
         }
 
-        $btnTitle.text("Sending...");
+        if ($btnLabel.length) {
+            $btnLabel.text("Sending...");
+        } else {
+            $btn.text("Sending...");
+        }
         $btn.prop("disabled", true);
         
         try {
@@ -76,7 +80,11 @@ $(document).ready(function() {
             console.error("Submission error:", error);
             alert("An error occurred while sending your message. Please try again.");
         } finally {
-            $btnTitle.text(originalText);
+            if ($btnLabel.length) {
+                $btnLabel.text(originalText);
+            } else {
+                $btn.text(originalText);
+            }
             $btn.prop("disabled", false);
         }
     });

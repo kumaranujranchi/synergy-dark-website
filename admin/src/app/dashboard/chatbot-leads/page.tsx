@@ -214,6 +214,11 @@ export default function ChatbotLeadsPage() {
                         <MapPin className="w-3.5 h-3.5 mr-1.5 text-slate-400" />
                         {activeLead.message.replace(/Lead collected via 100% conversational AI chat flow. City:\s*/, "") || "Online Client"}
                       </div>
+                      {activeLead.consentGiven && (
+                        <Badge className="bg-green-100 text-green-700 hover:bg-green-100 text-[10px]">
+                          ✓ DPDP Consent ({activeLead.consentNoticeVersion || "v1"})
+                        </Badge>
+                      )}
                     </div>
                   </div>
 
