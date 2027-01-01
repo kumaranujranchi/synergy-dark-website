@@ -320,33 +320,84 @@ window.openApplyModal = (jobId) => {
     modal.show();
 };
 
-// Form submission
+// Application Form Turnstile & submission
+let appTurnstileToken = "";
+let appTurnstileWidgetId = null;
+
+function initAppTurnstile() {
+    const container = document.getElementById('app-turnstile-container');
+    if (!container) return;
+
+    const renderWidget = () => {
+        if (typeof turnstile === 'undefined' || appTurnstileWidgetId !== null) return;
+        appTurnstileWidgetId = turnstile.render('#app-turnstile-container', {
+            sitekey: '0x4AAAAAADLkBcPiHfMzH6xM',
+            callback: function(token) {
+                appTurnstileToken = token;
+            },
+            'expired-callback': function() {
+                appTurnstileToken = "";
+            },
+            'error-callback': function() {
+                appTurnstileToken = "";
+            }
+        });
+    };
+
+    if (typeof turnstile !== 'undefined') {
+        renderWidget();
+    } else if (!document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]')) {
+        const tsScript = document.createElement('script');
+        tsScript.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        tsScript.async = true;
+        tsScript.defer = true;
+        tsScript.onload = renderWidget;
+        document.head.appendChild(tsScript);
+    } else {
+        const existing = document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]');
+        existing.addEventListener('load', renderWidget);
+        setTimeout(renderWidget, 800);
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('application-form');
     if (form) {
+        initAppTurnstile();
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
             const submitBtn = document.getElementById('submit-app-btn');
+            const consentEl = document.getElementById('app-dpdp-consent');
+            if (consentEl && !consentEl.checked) {
+                alert("Please accept the Privacy Notice consent checkbox before submitting.");
+                return;
+            }
+
+            const resumeFile = document.getElementById('app-resume').files[0];
+            if (resumeFile && !appTurnstileToken) {
+                alert("Please complete the security verification check before uploading your resume.");
+                return;
+            }
+
             submitBtn.innerText = 'Uploading Resume...';
             submitBtn.disabled = true;
 
             try {
-                // 1. Handle Resume Upload (server verifies MIME type and size <= 5 MB)
+                // 1. Handle Resume Upload via Turnstile-protected public action (saves storageId; server verifies MIME & size <= 5 MB)
                 let resumeStorageId = undefined;
-                const resumeFile = document.getElementById('app-resume').files[0];
                 if (resumeFile) {
                     if (resumeFile.size > 5 * 1024 * 1024) {
                         throw new Error("Resume file must be 5 MB or smaller.");
                     }
-                    const uploadUrlResponse = await fetch(`${CONVEX_URL}/api/run/upload/generateResumeUploadUrl`, {
+                    const uploadUrlResponse = await fetch(`${CONVEX_URL}/api/run/upload/requestApplicantResumeUploadUrl`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ args: {}, format: "json" })
+                        body: JSON.stringify({ args: { turnstileToken: appTurnstileToken }, format: "json" })
                     });
                     const uploadUrlResult = await uploadUrlResponse.json();
                     const uploadUrl = uploadUrlResult.value;
                     if (!uploadUrl) {
-                        throw new Error("Could not get upload URL.");
+                        throw new Error(uploadUrlResult.errorMessage || "Security verification failed. Please retry.");
                     }
 
                     const uploadResponse = await fetch(uploadUrl, {
@@ -354,6 +405,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         headers: { "Content-Type": resumeFile.type },
                         body: resumeFile,
                     });
+                    if (!uploadResponse.ok) {
+                        throw new Error("Resume upload failed.");
+                    }
                     const uploadData = await uploadResponse.json();
                     resumeStorageId = uploadData.storageId;
                 }
@@ -367,14 +421,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         answer: input.value
                     });
                 });
-
-                const consentEl = document.getElementById('app-dpdp-consent');
-                if (consentEl && !consentEl.checked) {
-                    alert("Please accept the Privacy Notice consent checkbox before submitting.");
-                    submitBtn.innerText = 'Submit Application';
-                    submitBtn.disabled = false;
-                    return;
-                }
 
                 const applicationData = {
                     jobId: document.getElementById('job-id-input').value,
@@ -398,6 +444,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 alert("Failed to submit application. Please try again.");
                 submitBtn.innerText = 'Submit Application';
                 submitBtn.disabled = false;
+            } finally {
+                if (appTurnstileWidgetId !== null && typeof turnstile !== 'undefined') {
+                    appTurnstileToken = "";
+                    turnstile.reset(appTurnstileWidgetId);
+                }
             }
         });
     }

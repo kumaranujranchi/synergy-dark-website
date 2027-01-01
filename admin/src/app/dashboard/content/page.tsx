@@ -121,10 +121,11 @@ export default function ContentPage() {
     }
   };
 
-  const handleUpdate = async () => {
+  const handleUpdate = async (isPublishedOverride?: boolean) => {
     if (!editingItem || !formData || !token) return;
+    const isPublished = isPublishedOverride ?? formData.isPublished;
     setIsSubmitting(true);
-    setUploadStatus("Saving...");
+    setUploadStatus(isPublished ? "Saving..." : "Saving draft...");
     try {
       let finalImageUrl = formData.imageUrl;
       if (selectedFile) {
@@ -139,8 +140,8 @@ export default function ContentPage() {
         const generatedUrl = await generateFileUrl({ token, storageId });
         finalImageUrl = generatedUrl || "";
       }
-      setUploadStatus("Updating...");
-      await updateContent({ token, id: editingItem._id, ...formData, imageUrl: finalImageUrl });
+      setUploadStatus(isPublished ? "Updating..." : "Saving draft...");
+      await updateContent({ token, id: editingItem._id, ...formData, isPublished, imageUrl: finalImageUrl });
       closeEdit();
     } catch (error) {
       alert("Error updating: " + error);
@@ -184,14 +185,14 @@ export default function ContentPage() {
           </button>
           <div className="flex space-x-3">
             <button
-              onClick={() => { setFormData({...formData, isPublished: false}); }}
+              onClick={() => handleUpdate(false)}
               disabled={isSubmitting}
               className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50"
             >
-              Save as Draft
+              {isSubmitting ? uploadStatus : "Save as Draft"}
             </button>
             <button
-              onClick={handleUpdate}
+              onClick={() => handleUpdate()}
               disabled={isSubmitting}
               className="flex items-center px-4 py-2 text-sm font-medium text-white bg-orange-600 rounded-lg hover:bg-orange-700 disabled:opacity-50"
             >

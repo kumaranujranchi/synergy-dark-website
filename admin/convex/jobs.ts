@@ -126,7 +126,7 @@ export const submitApplication = mutation({
       throw new Error("This job posting is no longer accepting applications.");
     }
 
-    let resolvedResumeUrl = args.resumeUrl;
+    let savedStorageId = args.resumeStorageId;
     if (args.resumeStorageId) {
       const metadata = await ctx.storage.getMetadata(args.resumeStorageId);
       if (!metadata) {
@@ -143,16 +143,14 @@ export const submitApplication = mutation({
         await ctx.storage.delete(args.resumeStorageId);
         throw new Error("Resume file size must be 5 MB or less.");
       }
-      resolvedResumeUrl = (await ctx.storage.getUrl(args.resumeStorageId)) || undefined;
     }
 
-    const { resumeStorageId: _storageId, ...appData } = args;
     return await ctx.db.insert("jobApplications", {
-      ...appData,
-      name: appData.name.trim(),
-      email: appData.email.trim(),
-      phone: appData.phone.trim(),
-      resumeUrl: resolvedResumeUrl,
+      ...args,
+      name: args.name.trim(),
+      email: args.email.trim(),
+      phone: args.phone.trim(),
+      resumeStorageId: savedStorageId,
       status: "pending",
       appliedAt: Date.now(),
       consentGiven: true,
@@ -161,18 +159,26 @@ export const submitApplication = mutation({
   },
 });
 
-// List applications (Admin only)
+// List applications (Admin only - resolves resumeStorageId URLs while preserving legacy resumeUrl)
 export const listApplications = query({
   args: { token: v.string(), jobId: v.optional(v.id("jobs")) },
   handler: async (ctx, args) => {
     await requireAdmin(ctx, args.token);
-    if (args.jobId) {
-      return await ctx.db
-        .query("jobApplications")
-        .withIndex("by_job", (q) => q.eq("jobId", args.jobId!))
-        .collect();
-    }
-    return await ctx.db.query("jobApplications").order("desc").collect();
+    const apps = args.jobId
+      ? await ctx.db
+          .query("jobApplications")
+          .withIndex("by_job", (q) => q.eq("jobId", args.jobId!))
+          .collect()
+      : await ctx.db.query("jobApplications").order("desc").collect();
+
+    return await Promise.all(
+      apps.map(async (app) => ({
+        ...app,
+        resumeUrl: app.resumeStorageId
+          ? (await ctx.storage.getUrl(app.resumeStorageId)) || app.resumeUrl
+          : app.resumeUrl,
+      }))
+    );
   },
 });
 

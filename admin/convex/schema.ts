@@ -102,7 +102,8 @@ export default defineSchema({
     name: v.string(),
     email: v.string(),
     phone: v.string(),
-    resumeUrl: v.optional(v.string()), // For future use with file storage
+    resumeUrl: v.optional(v.string()), // Legacy URL records
+    resumeStorageId: v.optional(v.id("_storage")), // Stored resume file reference
     portfolioUrl: v.optional(v.string()),
     message: v.optional(v.string()),
     status: v.string(), // "pending", "reviewed", "interviewing", "hired", "rejected"

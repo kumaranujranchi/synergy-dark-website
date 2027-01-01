@@ -1,6 +1,7 @@
-import { mutation } from "./_generated/server";
+import { action, internalMutation, mutation } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { v } from "convex/values";
-import { enforceRateLimit, requireAdmin } from "./lib/security";
+import { enforceRateLimit, requireAdmin, verifyTurnstile } from "./lib/security";
 
 // Admin-only upload URL (blogs, projects, case studies)
 export const generateUploadUrl = mutation({
@@ -11,13 +12,24 @@ export const generateUploadUrl = mutation({
   },
 });
 
-// Public rate-limited upload URL strictly for job application resumes.
-// File MIME type and size are verified server-side in jobs:submitApplication.
-export const generateResumeUploadUrl = mutation({
+// Internal rate-limited upload URL generator invoked only after Turnstile passes
+export const generateResumeUploadUrl = internalMutation({
   args: {},
   handler: async (ctx) => {
     await enforceRateLimit(ctx, "resume_upload", 20, 60 * 60 * 1000);
     return await ctx.storage.generateUploadUrl();
+  },
+});
+
+// Public action for job applicants: verifies Turnstile before issuing an upload URL
+export const requestApplicantResumeUploadUrl = action({
+  args: { turnstileToken: v.string() },
+  handler: async (ctx, args): Promise<string> => {
+    const ok = await verifyTurnstile(args.turnstileToken);
+    if (!ok) {
+      throw new Error("Security verification failed. Please complete the check and try again.");
+    }
+    return await ctx.runMutation(internal.upload.generateResumeUploadUrl, {});
   },
 });
 

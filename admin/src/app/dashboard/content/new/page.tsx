@@ -60,11 +60,12 @@ export default function NewContentPage() {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent, isPublishedOverride?: boolean) => {
     e.preventDefault();
     if (!token) return;
+    const isPublished = isPublishedOverride ?? formData.isPublished;
     setIsSubmitting(true);
-    setUploadStatus("Saving...");
+    setUploadStatus(isPublished ? "Saving..." : "Saving draft...");
 
     try {
       let finalImageUrl = formData.imageUrl;
@@ -85,10 +86,11 @@ export default function NewContentPage() {
         finalImageUrl = generatedUrl || "";
       }
 
-      setUploadStatus("Publishing content...");
+      setUploadStatus(isPublished ? "Publishing content..." : "Saving draft...");
       await addContent({
         token,
         ...formData,
+        isPublished,
         imageUrl: finalImageUrl,
       });
       
@@ -133,14 +135,14 @@ export default function NewContentPage() {
         </Link>
         <div className="flex space-x-3">
           <button 
-            onClick={() => setFormData({...formData, isPublished: false})}
+            onClick={(e) => handleSubmit(e, false)}
             disabled={isSubmitting}
             className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50"
           >
-            Save Draft
+            {isSubmitting ? uploadStatus : "Save Draft"}
           </button>
           <button 
-            onClick={handleSubmit}
+            onClick={(e) => handleSubmit(e, true)}
             disabled={isSubmitting}
             className="flex items-center px-4 py-2 text-sm font-medium text-white bg-orange-600 rounded-lg hover:bg-orange-700 disabled:opacity-50"
           >
